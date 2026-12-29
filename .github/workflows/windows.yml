@@ -40,6 +40,25 @@ jobs:
           Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='.NET Runtime','Application Error'} -MaxEvents 3 -ErrorAction SilentlyContinue | ForEach-Object { "SMOKE $($_.Message)" }
           $n = (Get-ChildItem shots/*.png).Count; "SMOKE 이미지 $n 개"
           if ($p.ExitCode -ne 0 -or $n -ne 7) { exit 1 }
+      - name: 평소처럼 실행하기 (트레이, 위젯, 알림)
+        shell: pwsh
+        run: |
+          $log = "$env:LOCALAPPDATA\Calender\error.log"
+          foreach ($opacity in 85, 100) {
+            New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Calender" | Out-Null
+            "{`"WidgetVisible`":true,`"WidgetOpacity`":$opacity,`"WidgetPage`":1}" | Set-Content "$env:LOCALAPPDATA\Calender\settings.json"
+            $p = Start-Process out/Calender/Calender.exe -PassThru
+            Start-Sleep 12
+            $p.Refresh()
+            "LIVE 불투명도 $opacity 실행 중: $(-not $p.HasExited), 창 제목: $($p.MainWindowTitle), 메모리 $([math]::Round($p.WorkingSet64/1MB)) MB"
+            $again = Start-Process out/Calender/Calender.exe -PassThru
+            "LIVE 두 번째 실행은 바로 끝남: $($again.WaitForExit(8000))"
+            if ($p.HasExited) { $bad = $true; "LIVE 종료 코드 $($p.ExitCode)" }
+            else { $p.CloseMainWindow() | Out-Null; Start-Sleep 3; $p.Refresh(); "LIVE 창을 닫은 뒤에도 실행 중: $(-not $p.HasExited)"; if ($p.HasExited) { $bad = $true } else { $p.Kill(); $p.WaitForExit() } }
+          }
+          if (Test-Path $log) { Get-Content $log | ForEach-Object { "LIVE 기록 $_" } } else { "LIVE 오류 기록 없음" }
+          Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='.NET Runtime','Application Error'} -MaxEvents 3 -ErrorAction SilentlyContinue | ForEach-Object { "LIVE $($_.Message)" }
+          if ($bad) { exit 1 }
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

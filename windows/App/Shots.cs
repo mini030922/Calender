@@ -17,6 +17,7 @@ internal static class Shots
         try
         {
             Directory.CreateDirectory(folder);
+            if (Path.GetFileName(folder).StartsWith("probe_")) { await Probe(folder); return true; }
             using var store = new Store(":memory:");
             Fill(store);
             foreach (var theme in new[] { ElementTheme.Light, ElementTheme.Dark })
@@ -102,6 +103,35 @@ internal static class Shots
             }
             main.Quit();
         }
+    }
+
+    private static async Task Probe(string folder)
+    {
+        var what = Path.GetFileName(folder)[6..];
+        var log = Path.Combine(folder, "log.txt");
+        AppDomain.CurrentDomain.FirstChanceException += (_, e) => { try { File.AppendAllText(log, "예외 " + e.Exception.GetType().Name + " " + e.Exception.Message.Replace("\r\n", " / ") + "\n" + e.Exception.StackTrace + "\n"); } catch { } };
+        using var store = new Store(":memory:"); Fill(store);
+        var main = new MainWindow(store, null, Today);
+        if (what == "refresh") { main.Refresh(); main.Refresh(); }
+        main.Open();
+        await Task.Delay(1000);
+        if (what == "refresh") return;
+        UIElement body = what switch
+        {
+            "check" => new CheckBox { Content = "가" }, "radio" => new RadioButtons { MaxColumns = 2, ItemsSource = new[] { "가", "나" }, SelectedIndex = 0 },
+            "radioitems" => new RadioButtons { MaxColumns = 2, Items = { "가", "나" }, SelectedIndex = 0 },
+            "date" => new CalendarDatePicker { Date = DateTimeOffset.Now }, "dateformat" => new CalendarDatePicker { Date = DateTimeOffset.Now, DateFormat = "{year.full}년 {month.integer}월 {day.integer}일 ({dayofweek.abbreviated})" },
+            "sunday" => new CalendarDatePicker { Date = DateTimeOffset.Now, FirstDayOfWeek = Windows.Globalization.DayOfWeek.Sunday },
+            "time" => new TimePicker { MinuteIncrement = 5 }, "text" => new TextBox { PlaceholderText = "할 일", FontSize = 18 },
+            "combo" => new ComboBox { Header = "라벨", Items = { "가" }, SelectedIndex = 0 }, "toggle" => new ToggleSwitch { Header = "종일" }, _ => new TextBlock { Text = "가" },
+        };
+        var d = new ContentDialog { XamlRoot = main.Root.XamlRoot, Title = "제목", Content = body, CloseButtonText = "취소" };
+        if (what == "buttons") { d.PrimaryButtonText = "저장"; d.SecondaryButtonText = ""; d.DefaultButton = ContentDialogButton.Primary; }
+        if (what == "theme") d.RequestedTheme = ElementTheme.Dark;
+        if (what == "scroll") d.Content = new ScrollViewer { Content = body, Padding = new(0, 0, 16, 0) };
+        _ = d.ShowAsync();
+        await Task.Delay(1500);
+        File.AppendAllText(log, "열림\n");
     }
 
     private static void Fill(Store s)

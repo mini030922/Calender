@@ -46,6 +46,8 @@ public partial class App : Application
     {
         (this.background, this.shots, this.show) = (background, shots, show);
         InitializeComponent();
+        // 창을 모두 닫아도 트레이에 남는다. 끝내기는 트레이 메뉴에서만 한다.
+        DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown;
         UnhandledException += (_, e) => Log(e.Exception);
     }
 

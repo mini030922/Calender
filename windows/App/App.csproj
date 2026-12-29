@@ -27,4 +27,11 @@
     <ProjectReference Include="../Core/Core.csproj" />
     <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- Windows App SDK에 딸려 오지만 이 앱이 쓰지 않는 AI 기능 -->
+  <Target Name="DropUnusedAi" AfterTargets="Publish">
+    <ItemGroup>
+      <UnusedAi Include="$(PublishDir)DirectML.dll;$(PublishDir)onnxruntime*.dll;$(PublishDir)Microsoft.Windows.AI.*;$(PublishDir)Microsoft.Asg.*;$(PublishDir)Microsoft.Windows.Search*;$(PublishDir)Microsoft.Windows.SemanticSearch*;$(PublishDir)Microsoft.ML.*" />
+    </ItemGroup>
+    <Delete Files="@(UnusedAi)" />
+  </Target>
 </Project>

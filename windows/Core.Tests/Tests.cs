@@ -84,7 +84,7 @@ public class SyncTests
     private sealed class Device(Store store, Syncer syncer, FakeRemote remote)
     {
         public Store Store => store;
-        public Task<SyncOutcome> Sync() => syncer.Run(remote, ["2026-12"]);
+        public Task<SyncOutcome> Sync(string month = "2026-12") => syncer.Run(remote, [month]);
         public CalEvent Event(string id) => store.Events().Single(e => e.Id == id);
     }
     private Device New() { var s = new Store(":memory:", () => clock = clock.AddSeconds(1)); return new(s, new Syncer(s, () => clock), remote); }
@@ -112,6 +112,8 @@ public class SyncTests
         await a.Sync(); await b.Sync(); await a.Sync();
         foreach (var d in new[] { a, b }) { Assert.Equal(("검진", "2층"), (d.Event("a").Title, d.Event("a").Note)); Assert.Equal(new DateOnly(2028, 5, 1), d.Event("b").Date); }
         b.Store.Save(b.Event("b") with { Deleted = true }); await b.Sync(); await a.Sync();
+        Assert.Equal(2, a.Store.Events().Count); // 범위 밖의 변경은 그 달을 열 때 받는다
+        await a.Sync("2028-05");
         Assert.Single(a.Store.Events());
     }
 

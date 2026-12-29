@@ -108,6 +108,11 @@ internal static class Shots
                 Step($"{name}: {what} 닫힘");
             }
             foreach (var b in All(root).OfType<Button>().Where(b => b.Flyout is not null).ToList()) { b.Flyout.ShowAt(b); await Task.Delay(700); b.Flyout.Hide(); Step($"{name}: 달 고르기 열림"); }
+            using (var tray = new Tray(main.Handle, () => { }, () => { }, () => { }, () => { }))
+            {
+                Step($"{name}: 알림 {(tray.Notify("치과 예약", "오늘 14:30") ? "성공" : "실패")}");
+                await Task.Delay(500);
+            }
             main.Quit();
             var widget = new WidgetWindow(data, null, Today, 1);
             widget.Refresh(); widget.Refresh();

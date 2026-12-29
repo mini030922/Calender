@@ -65,8 +65,7 @@ internal sealed class Tray : IDisposable
     public bool Notify(string title, string text)
     {
         var note = data;
-        note.Flags = 0x10; note.InfoFlags = 4; // 앱 아이콘을 함께 표시
-        note.BalloonIcon = data.Icon;
+        note.Flags = 0x10; note.InfoFlags = 0;
         note.InfoTitle = Cut(title, 63); note.Info = Cut(text, 255);
         return Shell_NotifyIconW(1, ref note);
     }

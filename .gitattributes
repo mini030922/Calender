@@ -1,2 +1,6 @@
 * text=auto
+*.jar binary
+*.otf binary
+*.keystore binary
+gradlew text eol=lf
 shared/test-vectors/* text eol=lf

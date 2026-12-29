@@ -1,0 +1,35 @@
+package app.calender.domain
+
+import java.time.LocalDate
+import java.time.LocalTime
+
+/** 화면과 위젯이 쓰는 일정. 저장 형식은 shared/schema.md를 따른다. */
+data class Event(
+    val id: String,
+    val title: String,
+    val date: LocalDate,
+    val endDate: LocalDate = date,
+    val startTime: LocalTime?,
+    val endTime: LocalTime?,
+    val allDay: Boolean,
+    val note: String = "",
+    val deleted: Boolean = false,
+) {
+    /** 00:00에 끝나는 일정은 끝나는 날에 표시하지 않는다. */
+    val lastVisibleDay: LocalDate
+        get() = if (!allDay && endDate > date && endTime == LocalTime.MIDNIGHT) endDate.minusDays(1) else endDate
+
+    val isMultiDay: Boolean get() = lastVisibleDay > date
+
+    fun visibleOn(day: LocalDate) = !deleted && day >= date && day <= lastVisibleDay
+}
+
+/** 그날 목록 순서: 종일, 시작 시각, id. 전날부터 이어진 일정은 00:00으로 본다. */
+fun List<Event>.on(day: LocalDate): List<Event> =
+    filter { it.visibleOn(day) }.sortedWith(
+        compareBy(
+            { !it.allDay },
+            { if (it.allDay || it.date != day) LocalTime.MIDNIGHT else it.startTime ?: LocalTime.MIDNIGHT },
+            { it.id },
+        ),
+    )

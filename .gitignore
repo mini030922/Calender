@@ -16,3 +16,5 @@ obj/
 *.pfx
 .env
 keystore.properties
+
+!android/signing/test.keystore

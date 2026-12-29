@@ -1,0 +1,90 @@
+package app.calender
+
+import android.app.Activity
+import android.widget.FrameLayout
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
+import androidx.glance.appwidget.GlanceRemoteViews
+import app.calender.domain.Event
+import app.calender.domain.EventIndex
+import app.calender.ui.CalendarScreen
+import app.calender.ui.CalenderTheme
+import app.calender.ui.EditorScreen
+import app.calender.widget.AgendaContent
+import app.calender.widget.MonthContent
+import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+import java.time.LocalTime
+
+/** 눈으로 검수할 화면 이미지를 build/shots에 만든다. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "ko-rKR-w411dp-h891dp-notnight-420dpi", application = android.app.Application::class)
+class ScreenshotTest {
+    private val today = LocalDate.of(2026, 12, 29)
+    private var n = 0
+    private fun d(m: Int, day: Int) = LocalDate.of(if (m == 1) 2027 else 2026, m, day)
+    private fun t(title: String, day: LocalDate, h: Int, m: Int = 0, len: Long = 60, note: String = "") =
+        LocalTime.of(h, m).let { Event("e${n++}", title, day, day, it, it.plusMinutes(len), false, note) }
+    private fun a(title: String, from: LocalDate, to: LocalDate = from) = Event("e${n++}", title, from, to, null, null, true)
+
+    private val events = listOf(
+        t("팀 회의", d(12, 1), 10), t("치과", d(12, 3), 14, 30), t("스터디", d(12, 4), 19), a("기말고사", d(12, 7), d(12, 11)),
+        t("과제 제출", d(12, 9), 23, 0, 30), t("저녁 약속", d(12, 12), 18, 30), t("헬스장", d(12, 15), 7), a("엄마 생신", d(12, 18)),
+        t("영화", d(12, 19), 15), t("스터디", d(12, 22), 19), a("크리스마스", d(12, 25)),
+        t("병원 예약", today, 11, 0, 30, "신분증 챙기기"), t("포트폴리오 정리", today, 14, 0, 120), t("저녁 약속", today, 18, 30, 90, "서면역 2번 출구"), t("통화", today, 21),
+        a("부산 여행", d(12, 30), d(1, 2)), t("송년회", d(12, 31), 19, 0, 360).copy(endDate = d(1, 1)), t("면접 준비", d(1, 4), 10, 0, 120), t("스터디", d(1, 5), 19),
+    )
+
+    private fun shot(name: String, content: @Composable () -> Unit) =
+        captureRoboImage("build/shots/$name.png") { CalenderTheme { content() } }
+
+    @Composable
+    private fun Main(selected: LocalDate = today, list: List<Event> = events, is24: Boolean = false) =
+        CalendarScreen(EventIndex(list), today, selected, is24, SnackbarHostState(), {}, {}, {})
+
+    @Test fun main() = shot("main") { Main() }
+    @Test fun mainEmptyDay() = shot("main_empty_day") { Main(d(12, 16)) }
+    @Test fun mainSixWeeks() = shot("main_six_weeks") { Main(d(1, 2)) }
+    @Test @Config(qualifiers = "+night") fun mainDark() = shot("main_dark") { Main() }
+    @Test @Config(qualifiers = "+w360dp-h640dp") fun mainSmall() = shot("main_small") { Main() }
+    @Test fun mainLargeFont() { RuntimeEnvironment.setFontScale(1.5f); shot("main_large_font") { Main() } }
+
+    @Test fun editorNew() = shot("editor_new") { EditorScreen(t("", today, 23).copy(endTime = LocalTime.of(23, 59)), true, false, {}, {}, {}, autoFocus = false) }
+    @Test fun editorEdit() = shot("editor_edit") { EditorScreen(events.first { it.note.startsWith("서면") }, false, false, {}, {}, {}) }
+    @Test @Config(qualifiers = "+night") fun editorDark() = shot("editor_dark") { EditorScreen(events.first { it.title == "부산 여행" }, false, false, {}, {}, {}) }
+    @Test fun editorInvalid() = shot("editor_invalid") { EditorScreen(t("송년회", today, 19).copy(endDate = today.minusDays(1)), false, false, {}, {}, {}) }
+
+    @OptIn(ExperimentalGlanceRemoteViewsApi::class)
+    private fun widget(name: String, w: Int, h: Int, content: @Composable () -> Unit) {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val density = activity.resources.displayMetrics.density
+        val views = runBlocking { GlanceRemoteViews().compose(activity, DpSize(w.dp, h.dp), content = content).remoteViews }
+        val host = FrameLayout(activity).apply { setBackgroundColor(0xFF8FA3B0.toInt()); val p = (12 * density).toInt(); setPadding(p, p, p, p) }
+        activity.setContentView(host, FrameLayout.LayoutParams(((w + 24) * density).toInt(), ((h + 24) * density).toInt()))
+        host.addView(views.apply(activity, host), FrameLayout.LayoutParams(-1, -1))
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        host.captureRoboImage("build/shots/$name.png")
+    }
+
+    @Test fun widgetAgenda() = widget("widget_agenda_4x2", 360, 180) { AgendaContent(today, events, false) }
+    @Test fun widgetAgendaTall() = widget("widget_agenda_4x4", 360, 380) { AgendaContent(today, events, false) }
+    @Test fun widgetAgendaSmall() = widget("widget_agenda_2x2", 170, 180) { AgendaContent(today, events, false) }
+    @Test fun widgetAgendaEmpty() = widget("widget_agenda_empty", 360, 180) { AgendaContent(today, emptyList(), false) }
+    @Test @Config(qualifiers = "+night") fun widgetAgendaDark() = widget("widget_agenda_dark", 360, 380) { AgendaContent(today, events, false) }
+    @Test fun widgetMonth() = widget("widget_month_4x4", 360, 380) { MonthContent(today, events) }
+    @Test fun widgetMonthTall() = widget("widget_month_4x5", 360, 480) { MonthContent(today, events) }
+    @Test fun widgetMonthSmall() = widget("widget_month_3x3", 250, 260) { MonthContent(today, events) }
+    @Test @Config(qualifiers = "+night") fun widgetMonthDark() = widget("widget_month_dark", 360, 380) { MonthContent(today, events) }
+}

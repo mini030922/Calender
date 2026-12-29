@@ -52,10 +52,10 @@ fun monthEvents(context: Context, today: LocalDate): Flow<List<Event>> {
 }
 
 private val Header = 52.dp
-private val Weekdays = 20.dp
+private val Weekdays = 22.dp
 private val Bottom = 10.dp
 private val Side = 8.dp
-private val LaneHeight = 14.dp
+private val LaneHeight = 16.dp
 
 @Composable
 fun MonthBody(today: LocalDate, events: List<Event>) {
@@ -64,18 +64,18 @@ fun MonthBody(today: LocalDate, events: List<Event>) {
     val weeks = weeksOf(month)
     val size = LocalSize.current
     val rowHeight = (size.height - Header - Weekdays - Bottom) / weeks.size
-    val maxLanes = if (size.width >= 280.dp) ((rowHeight - 23.dp) / LaneHeight).toInt().coerceIn(0, 3) else 0
+    val maxLanes = if (size.width >= 280.dp) ((rowHeight - 26.dp) / LaneHeight).toInt().coerceIn(0, 3) else 0
     Column(GlanceModifier.fillMaxSize()) {
         Row(
             GlanceModifier.fillMaxWidth().height(Header).padding(start = 18.dp, end = 6.dp).opens(context, today),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("${month.monthValue}월", GlanceModifier.defaultWeight(), style = text(24.sp, WidgetColor.ink, FontWeight.Bold), maxLines = 1)
+            Text("${month.monthValue}월", GlanceModifier.defaultWeight(), style = text(28.sp, WidgetColor.ink, FontWeight.Bold), maxLines = 1)
             AddButton(today)
         }
         Row(GlanceModifier.fillMaxWidth().height(Weekdays).padding(horizontal = Side)) {
             WEEKDAYS.forEachIndexed { i, name ->
-                Text(name, GlanceModifier.defaultWeight(), style = text(11.sp, WidgetColor.day(i, WidgetColor.sub)).copy(textAlign = TextAlign.Center))
+                Text(name, GlanceModifier.defaultWeight(), style = text(13.sp, WidgetColor.day(i, WidgetColor.sub)).copy(textAlign = TextAlign.Center))
             }
         }
         val cell = (size.width - Side * 2) / 7
@@ -103,12 +103,12 @@ private fun Day(
 ) {
     val label = "${day.short()}${if (day == today) ", 오늘" else ""}${if (count == 0) "" else ", 일정 ${count}개"}"
     Column(modifier.opens(context, day).semantics { contentDescription = label }, horizontalAlignment = Alignment.CenterHorizontally) {
-        val number = GlanceModifier.size(22.dp)
+        val number = GlanceModifier.size(25.dp)
         Box(if (day == today) number.background(ImageProvider(R.drawable.widget_today)) else number, contentAlignment = Alignment.Center) {
             Text(
                 day.dayOfMonth.toString(),
                 style = text(
-                    12.sp,
+                    15.sp,
                     when { day == today -> WidgetColor.onAccent; !inMonth -> WidgetColor.faint; else -> WidgetColor.day(col) },
                     FontWeight.Medium,
                 ),
@@ -125,7 +125,7 @@ private fun Day(
 @Composable
 private fun Titles(segments: List<Segment>, maxLanes: Int, weekStart: LocalDate, month: YearMonth, cell: Dp) {
     val shown = shownLanes(segments, maxLanes)
-    Column(GlanceModifier.fillMaxWidth().padding(top = 23.dp)) {
+    Column(GlanceModifier.fillMaxWidth().padding(top = 26.dp)) {
         repeat(shown) { lane ->
             Row(GlanceModifier.fillMaxWidth().height(LaneHeight)) {
                 var next = 0
@@ -142,7 +142,7 @@ private fun Titles(segments: List<Segment>, maxLanes: Int, weekStart: LocalDate,
                 val hidden = hiddenOn(segments, col, shown)
                 Text(
                     if (hidden > 0) "+$hidden" else "", GlanceModifier.width(cell),
-                    style = text(9.sp, WidgetColor.sub, FontWeight.Medium).copy(textAlign = TextAlign.Center),
+                    style = text(11.sp, WidgetColor.sub, FontWeight.Medium).copy(textAlign = TextAlign.Center),
                 )
             }
         }
@@ -160,10 +160,10 @@ private fun Title(event: Event, inMonth: Boolean, modifier: GlanceModifier) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
             if (!filled) {
-                Box(GlanceModifier.width(2.dp).height(9.dp).background(eventColor(event.color) { it.dot }).cornerRadius(1.dp)) {}
+                Box(GlanceModifier.width(2.dp).height(11.dp).background(eventColor(event.color) { it.dot }).cornerRadius(1.dp)) {}
                 Spacer(GlanceModifier.width(2.dp))
             }
-            Text(event.titleOrDefault(), style = text(9.sp, if (!inMonth) WidgetColor.faint else if (filled || EventColor.of(event.color) != EventColor.DEFAULT) eventColor(event.color) { it.text } else WidgetColor.ink), maxLines = 1)
+            Text(event.titleOrDefault(), style = text(11.sp, if (!inMonth) WidgetColor.faint else if (filled || EventColor.of(event.color) != EventColor.DEFAULT) eventColor(event.color) { it.text } else WidgetColor.ink), maxLines = 1)
             }
         }
     }

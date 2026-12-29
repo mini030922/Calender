@@ -143,7 +143,7 @@ private fun RowScope.PageTab(name: String, index: Int, page: Int) {
             .semantics { contentDescription = if (on) "$name, 보고 있음" else name },
         horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(name, style = text(13.sp, if (on) WidgetColor.accent else WidgetColor.sub, if (on) FontWeight.Bold else FontWeight.Medium), maxLines = 1)
+        Text(name, style = text(16.sp, if (on) WidgetColor.accent else WidgetColor.sub, if (on) FontWeight.Bold else FontWeight.Medium), maxLines = 1)
         Spacer(GlanceModifier.height(3.dp))
         Box(if (on) GlanceModifier.width(20.dp).height(3.dp).background(WidgetColor.accent).cornerRadius(2.dp) else GlanceModifier.width(20.dp).height(3.dp)) {}
     }
@@ -170,9 +170,9 @@ private fun TodayPage(today: LocalDate, events: List<Event>, todos: List<Todo>, 
             GlanceModifier.fillMaxWidth().height(48.dp).padding(start = 18.dp, end = 18.dp, top = 6.dp).opens(context, today),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("${today.dayOfMonth}일", style = text(24.sp, WidgetColor.ink, FontWeight.Bold), maxLines = 1)
+            Text("${today.dayOfMonth}일", style = text(28.sp, WidgetColor.ink, FontWeight.Bold), maxLines = 1)
             Spacer(GlanceModifier.width(8.dp))
-            Text(today.dayOfWeek.long(), GlanceModifier.defaultWeight(), style = text(15.sp, WidgetColor.day(today.dayOfWeek.value % 7, WidgetColor.sub)), maxLines = 1)
+            Text(today.dayOfWeek.long(), GlanceModifier.defaultWeight(), style = text(18.sp, WidgetColor.day(today.dayOfWeek.value % 7, WidgetColor.sub)), maxLines = 1)
         }
         if (scrolls) LazyColumn(GlanceModifier.fillMaxSize()) { items(lines) { TodayRow(it, today, is24) } }
         else Column(GlanceModifier.fillMaxSize()) { lines.take(10).forEach { TodayRow(it, today, is24) } }
@@ -184,11 +184,11 @@ private fun TodayRow(line: TodayLine, today: LocalDate, is24: Boolean) {
     val context = LocalContext.current
     when (line) {
         is TodayLine.Section -> Row(GlanceModifier.fillMaxWidth().height(40.dp).padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(line.name, GlanceModifier.defaultWeight(), style = text(13.sp, WidgetColor.sub, FontWeight.Medium), maxLines = 1)
+            Text(line.name, GlanceModifier.defaultWeight(), style = text(16.sp, WidgetColor.sub, FontWeight.Medium), maxLines = 1)
             if (line.events) AddButton(MainActivity.intent(context, today, add = true), "일정 추가")
             else AddButton(MainActivity.todoIntent(context, add = true), "리마인더 추가")
         }
-        is TodayLine.Nothing -> Text(line.text, GlanceModifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp), style = text(14.sp, WidgetColor.sub), maxLines = 1)
+        is TodayLine.Nothing -> Text(line.text, GlanceModifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp), style = text(17.sp, WidgetColor.sub), maxLines = 1)
         is TodayLine.Item -> EventLine(line.event, today, is24)
         is TodayLine.Task -> TodoLine(line.todo, today, actionStartActivity(MainActivity.todoIntent(context)))
     }
@@ -199,16 +199,16 @@ private fun TodayRow(line: TodayLine, today: LocalDate, is24: Boolean) {
 private fun EventLine(event: Event, today: LocalDate, is24: Boolean) {
     val (start, end) = event.timeOn(today, is24)
     Row(
-        GlanceModifier.fillMaxWidth().height(46.dp).padding(horizontal = 18.dp).opens(LocalContext.current, today),
+        GlanceModifier.fillMaxWidth().height(50.dp).padding(horizontal = 18.dp).opens(LocalContext.current, today),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(GlanceModifier.width(80.dp)) {
-            Text(start, style = text(14.sp, WidgetColor.ink, FontWeight.Medium), maxLines = 1)
-            if (end != null) Text(end, style = text(12.sp, WidgetColor.sub), maxLines = 1)
+        Column(GlanceModifier.width(92.dp)) {
+            Text(start, style = text(17.sp, WidgetColor.ink, FontWeight.Medium), maxLines = 1)
+            if (end != null) Text(end, style = text(14.sp, WidgetColor.sub), maxLines = 1)
         }
-        Box(GlanceModifier.width(4.dp).height(30.dp).background(eventColor(event.color) { it.dot }).cornerRadius(2.dp)) {}
+        Box(GlanceModifier.width(4.dp).height(34.dp).background(eventColor(event.color) { it.dot }).cornerRadius(2.dp)) {}
         Spacer(GlanceModifier.width(10.dp))
-        Text(event.titleOrDefault(), GlanceModifier.defaultWeight(), style = text(15.sp, WidgetColor.ink, FontWeight.Medium), maxLines = 2)
+        Text(event.titleOrDefault(), GlanceModifier.defaultWeight(), style = text(19.sp, WidgetColor.ink, FontWeight.Medium), maxLines = 1)
     }
 }
 
@@ -229,7 +229,7 @@ private fun TodoLine(todo: Todo, today: LocalDate, open: Action) {
         Row(GlanceModifier.defaultWeight().fillMaxHeight().clickable(open), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 title, GlanceModifier.defaultWeight(),
-                style = text(15.sp, if (todo.done) WidgetColor.faint else WidgetColor.ink, FontWeight.Medium)
+                style = text(19.sp, if (todo.done) WidgetColor.faint else WidgetColor.ink, FontWeight.Medium)
                     .copy(textDecoration = if (todo.done) TextDecoration.LineThrough else TextDecoration.None),
                 maxLines = 1,
             )
@@ -238,7 +238,7 @@ private fun TodoLine(todo: Todo, today: LocalDate, open: Action) {
             Box(GlanceModifier.background(eventColor(key) { if (todo.done) it.soft.copy(alpha = .5f) else it.soft }).cornerRadius(6.dp).padding(horizontal = 7.dp, vertical = 2.dp)) {
                 Text(
                     todo.label(today),
-                    style = text(11.sp, if (todo.done) WidgetColor.faint else if (todo.overdue(today)) WidgetColor.sunday else eventColor(key) { it.text }, FontWeight.Medium),
+                    style = text(14.sp, if (todo.done) WidgetColor.faint else if (todo.overdue(today)) WidgetColor.sunday else eventColor(key) { it.text }, FontWeight.Medium),
                     maxLines = 1,
                 )
             }

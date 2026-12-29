@@ -102,14 +102,14 @@ fun AgendaContent(today: LocalDate, events: List<Event>, is24: Boolean, opacity:
             GlanceModifier.fillMaxWidth().height(56.dp).padding(start = 18.dp, end = 6.dp).opens(context, today),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("${today.dayOfMonth}일", style = text(24.sp, WidgetColor.ink, FontWeight.Bold), maxLines = 1)
+            Text("${today.dayOfMonth}일", style = text(28.sp, WidgetColor.ink, FontWeight.Bold), maxLines = 1)
             Spacer(GlanceModifier.width(8.dp))
-            Text(today.dayOfWeek.long(), GlanceModifier.defaultWeight(), style = text(15.sp, WidgetColor.day(today.dayOfWeek.value % 7, WidgetColor.sub)), maxLines = 1)
+            Text(today.dayOfWeek.long(), GlanceModifier.defaultWeight(), style = text(18.sp, WidgetColor.day(today.dayOfWeek.value % 7, WidgetColor.sub)), maxLines = 1)
             AddButton(today)
         }
         if (lines.none { it is Line.Item }) {
             Box(GlanceModifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, bottom = 12.dp).opens(context, today), contentAlignment = Alignment.TopStart) {
-                Text("예정된 일정 없음", style = text(15.sp, WidgetColor.sub))
+                Text("예정된 일정 없음", style = text(18.sp, WidgetColor.sub))
             }
         } else if (scrolls) {
             LazyColumn(GlanceModifier.fillMaxSize()) { items(lines) { AgendaLine(it, today, is24, narrow, context) } }
@@ -126,12 +126,12 @@ private fun AgendaLine(line: Line, today: LocalDate, is24: Boolean, narrow: Bool
         is Line.Day -> Text(
             listOfNotNull(relativeDay(line.day, today), "${line.day.dayOfMonth}일 ${line.day.dayOfWeek.long()}").joinToString(" "),
             GlanceModifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 2.dp).opens(context, line.day),
-            style = text(13.sp, WidgetColor.sub, FontWeight.Medium), maxLines = 1,
+            style = text(16.sp, WidgetColor.sub, FontWeight.Medium), maxLines = 1,
         )
         Line.NothingToday -> Text(
             "오늘은 일정이 없어요",
             GlanceModifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp).opens(context, today),
-            style = text(15.sp, WidgetColor.sub), maxLines = 1,
+            style = text(18.sp, WidgetColor.sub), maxLines = 1,
         )
         is Line.Item -> AgendaRow(line, is24, narrow, context)
     }
@@ -143,14 +143,14 @@ private fun AgendaRow(item: Line.Item, is24: Boolean, narrow: Boolean, context: 
     val base = GlanceModifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp).opens(context, item.day)
     if (narrow) {
         Column(base) {
-            Row(verticalAlignment = Alignment.CenterVertically) { Dot(item.event); Text(item.event.titleOrDefault(), style = text(15.sp, WidgetColor.ink, FontWeight.Medium), maxLines = 1) }
-            Text(time, style = text(13.sp, WidgetColor.sub), maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically) { Dot(item.event); Text(item.event.titleOrDefault(), style = text(18.sp, WidgetColor.ink, FontWeight.Medium), maxLines = 1) }
+            Text(time, style = text(16.sp, WidgetColor.sub), maxLines = 1)
         }
     } else {
         Row(base, verticalAlignment = Alignment.CenterVertically) {
-            Text(time, GlanceModifier.width(76.dp), style = text(13.sp, WidgetColor.sub), maxLines = 1)
+            Text(time, GlanceModifier.width(88.dp), style = text(16.sp, WidgetColor.sub), maxLines = 1)
             Dot(item.event)
-            Text(item.event.titleOrDefault(), GlanceModifier.defaultWeight(), style = text(15.sp, WidgetColor.ink, FontWeight.Medium), maxLines = 1)
+            Text(item.event.titleOrDefault(), GlanceModifier.defaultWeight(), style = text(18.sp, WidgetColor.ink, FontWeight.Medium), maxLines = 1)
         }
     }
 }

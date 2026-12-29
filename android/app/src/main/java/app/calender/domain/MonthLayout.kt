@@ -37,7 +37,7 @@ fun layoutWeek(weekStart: LocalDate, events: List<Event>): List<Segment> {
 }
 
 /** 다 들어가지 않는 주는 마지막 줄을 "+n"에 내준다. */
-fun shownLanes(segments: List<Segment>, max: Int): Int = if (segments.any { it.lane >= max }) (max - 1).coerceAtLeast(0) else max
+fun shownLanes(segments: List<Segment>, max: Int): Int = if (max > 1 && segments.any { it.lane >= max }) max - 1 else max
 
 fun hiddenOn(segments: List<Segment>, col: Int, shown: Int): Int = segments.count { it.lane >= shown && col in it.startCol..it.endCol }
 

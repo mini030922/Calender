@@ -43,17 +43,18 @@ public class WidgetDrawsTest {
     public void bothWidgetsDraw() {
         String month = LocalDate.now().getMonthValue() + "월";
         // 첫 위젯이 뜨면서 데이터베이스가 만들어진다.
-        waitFor(bind("app.calender.widget.MonthWidgetReceiver"), month);
+        waitFor(bind("app.calender.widget.AgendaWidgetReceiver"), LocalDate.now().getDayOfMonth() + "일");
         insertEvent("위젯확인");
         AppWidgetHostView agenda = bind("app.calender.widget.AgendaWidgetReceiver");
         waitFor(agenda, LocalDate.now().getDayOfMonth() + "일");
         waitFor(agenda, "위젯확인");
 
-        // 1쪽 리마인더가 먼저 나오고, 탭을 누르면 달력으로 바뀐다.
+        // 1쪽에 오늘 일정과 리마인더가 나오고, 탭을 누르면 달력으로 바뀐다.
         insertTodo("할일확인");
-        AppWidgetHostView pages = bind("app.calender.widget.PagesWidgetReceiver");
+        AppWidgetHostView pages = bind("app.calender.widget.MonthWidgetReceiver");
+        waitFor(pages, "위젯확인");
         waitFor(pages, "할일확인");
-        inst.runOnMainSync(() -> assertTrue("캘린더 탭", click(pages, "캘린더")));
+        inst.runOnMainSync(() -> assertTrue("캘린더 탭", click(pages, "달력")));
         waitFor(pages, month);
     }
 

@@ -2,23 +2,15 @@ package app.calender.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
-import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
-import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -51,7 +43,6 @@ import app.calender.domain.weeksOf
 import app.calender.repository
 import app.calender.ui.EventColor
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -60,41 +51,11 @@ fun monthEvents(context: Context, today: LocalDate): Flow<List<Event>> {
     return context.repository.between(weeks.first(), weeks.last().plusDays(6))
 }
 
-class MonthWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Exact
-
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val initial = monthEvents(context, Widgets.today.value).first()
-        provideContent {
-            val today by Widgets.today.collectAsState()
-            val events by remember(today) { monthEvents(context, today) }.collectAsState(initial)
-            MonthContent(today, events, widgetOpacity(id))
-        }
-    }
-}
-
-class MonthWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = MonthWidget()
-
-    override fun onEnabled(context: Context) {
-        super.onEnabled(context)
-        Widgets.scheduleDayChange(context)
-    }
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        super.onDeleted(context, appWidgetIds)
-        Widgets.forget(context, appWidgetIds)
-    }
-}
-
 private val Header = 52.dp
 private val Weekdays = 20.dp
 private val Bottom = 10.dp
 private val Side = 8.dp
 private val LaneHeight = 14.dp
-
-@Composable
-fun MonthContent(today: LocalDate, events: List<Event>, opacity: Int = 100) = Box(GlanceModifier.widgetSurface(opacity)) { MonthBody(today, events) }
 
 @Composable
 fun MonthBody(today: LocalDate, events: List<Event>) {

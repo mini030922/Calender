@@ -31,7 +31,6 @@ import app.calender.ui.CalenderTheme
 import app.calender.ui.EditorScreen
 import app.calender.ui.MonthPicker
 import app.calender.widget.AgendaContent
-import app.calender.widget.MonthContent
 import app.calender.widget.WidgetSettings
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
@@ -110,9 +109,12 @@ class ScreenshotTest {
             BottomTabs(Tab.Calendar, {})
         }
     }
-    @Test fun widgetPagesTodo() = widget("widget_pages_todo", 360, 380) { PagesContent(0, today, todos, events, scrolls = false) }
-    @Test @Config(qualifiers = "+night") fun widgetPagesTodoDark() = widget("widget_pages_todo_dark", 360, 380) { PagesContent(0, today, todos, events, scrolls = false) }
-    @Test fun widgetPagesMonth() = widget("widget_pages_month", 360, 380) { PagesContent(1, today, todos, events, scrolls = false) }
+    @Test fun widgetPagesTodo() = widget("widget_pages_todo", 360, 380) { PagesContent(0, today, todos, events, false, scrolls = false) }
+    @Test @Config(qualifiers = "+night") fun widgetPagesTodoDark() = widget("widget_pages_todo_dark", 360, 380) { PagesContent(0, today, todos, events, false, scrolls = false) }
+    @Test fun widgetTodayTall() = widget("widget_today_tall", 360, 520) { PagesContent(0, today, todos, events.filter { it.title != "통화" }, false, scrolls = false) }
+    @Test @Config(qualifiers = "+night") fun widgetTodayTranslucent() = widget("widget_today_translucent", 360, 520) { PagesContent(0, today, todos, events.filter { it.title != "통화" }, false, 60, scrolls = false) }
+    @Test fun widgetTodayEmpty() = widget("widget_today_empty", 360, 380) { PagesContent(0, today, emptyList(), emptyList(), false, scrolls = false) }
+    @Test fun widgetPagesMonth() = widget("widget_pages_month", 360, 380) { PagesContent(1, today, todos, events, false, scrolls = false) }
 
     @Test fun widgetSettings() = shot("widget_settings") { Backdrop(0.dp) { WidgetSettings(60, {}, {}) } }
 
@@ -138,9 +140,9 @@ class ScreenshotTest {
     @Test fun widgetAgendaEmpty() = widget("widget_agenda_empty", 360, 180) { AgendaContent(today, emptyList(), false) }
     @Test @Config(qualifiers = "+night") fun widgetAgendaDark() = widget("widget_agenda_dark", 360, 380) { AgendaContent(today, events, false, 100, scrolls = false) }
     @Test fun editorLargeFont() { RuntimeEnvironment.setFontScale(1.5f); shot("editor_large_font") { EditorScreen(events.first { it.note.startsWith("서면") }, false, false, {}, {}, {}) } }
-    @Test fun widgetMonth() = widget("widget_month_4x4", 360, 380) { MonthContent(today, events) }
-    @Test @Config(qualifiers = "+night") fun widgetMonthTranslucent() = widget("widget_month_translucent", 360, 380) { MonthContent(today, events, 50) }
-    @Test fun widgetMonthTall() = widget("widget_month_4x5", 360, 480) { MonthContent(today, events) }
-    @Test fun widgetMonthSmall() = widget("widget_month_3x3", 250, 260) { MonthContent(today, events) }
-    @Test @Config(qualifiers = "+night") fun widgetMonthDark() = widget("widget_month_dark", 360, 380) { MonthContent(today, events) }
+    @Test fun widgetMonth() = widget("widget_month_4x4", 360, 380) { PagesContent(1, today, todos, events, false, scrolls = false) }
+    @Test @Config(qualifiers = "+night") fun widgetMonthTranslucent() = widget("widget_month_translucent", 360, 380) { PagesContent(1, today, todos, events, false, 50, scrolls = false) }
+    @Test fun widgetMonthTall() = widget("widget_month_4x5", 360, 480) { PagesContent(1, today, todos, events, false, scrolls = false) }
+    @Test fun widgetMonthSmall() = widget("widget_month_3x3", 250, 260) { PagesContent(1, today, todos, events, false, scrolls = false) }
+    @Test @Config(qualifiers = "+night") fun widgetMonthDark() = widget("widget_month_dark", 360, 380) { PagesContent(1, today, todos, events, false, scrolls = false) }
 }

@@ -104,6 +104,8 @@ fun EditorScreen(
     // 종일을 껐다 켜도 원래 시각이 돌아오도록 따로 들고 있는다.
     var times by remember { mutableStateOf((initial.startTime ?: LocalTime.of(9, 0)) to (initial.endTime ?: LocalTime.of(10, 0))) }
     var picker by remember { mutableStateOf<Picker?>(null) }
+    // 직접 고르기 전까지는 제목을 보고 라벨을 추천한다.
+    var labelPicked by remember { mutableStateOf(!isNew) }
     var confirmClose by remember { mutableStateOf(false) }
     val valid = if (draft.allDay) draft.endDate >= draft.date else draft.end >= draft.start
     val close = { if (draft != initial) confirmClose = true else onClose() }
@@ -119,7 +121,7 @@ fun EditorScreen(
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             val focus = remember { FocusRequester() }
             if (autoFocus) LaunchedEffect(Unit) { focus.requestFocus() }
-            PlainField(draft.title, { draft = draft.copy(title = it) }, "제목", Type.title, Modifier.focusRequester(focus).padding(top = 8.dp, bottom = 20.dp))
+            PlainField(draft.title, { t -> draft = draft.copy(title = t, color = if (labelPicked) draft.color else EventColor.suggest(t).key) }, "제목", Type.title, Modifier.focusRequester(focus).padding(top = 8.dp, bottom = 20.dp))
             HorizontalDivider(color = palette.line)
             Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp).height(56.dp).toggleable(draft.allDay, role = Role.Switch) { on ->
@@ -144,7 +146,11 @@ fun EditorScreen(
                 val more = draft.reminders.size - 1
                 ValueChip(if (first == null) "없음" else reminderLabel(first, draft.allDay) + if (more > 0) " 외 ${more}개" else "", true) { picker = Picker.Reminders }
             }
-            ColorRow(draft.color) { draft = draft.copy(color = it) }
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                Text("라벨", Modifier.weight(1f), color = palette.ink, style = Type.body)
+                Text(EventColor.of(draft.color).label, color = EventColor.of(draft.color).shade.text, style = Type.bodyStrong)
+            }
+            ColorRow(draft.color) { labelPicked = true; draft = draft.copy(color = it) }
             HorizontalDivider(Modifier.padding(top = 8.dp), color = palette.line)
             PlainField(draft.note, { draft = draft.copy(note = it) }, "메모", Type.body, Modifier.padding(vertical = 20.dp), singleLine = false, minHeight = 72.dp)
             if (!isNew) {
@@ -239,7 +245,7 @@ private fun ColorRow(selected: String?, onPick: (String?) -> Unit) {
         EventColor.entries.forEach { c ->
             Box(
                 Modifier.weight(1f).height(48.dp).clip(CircleShape).selectable(c == current, role = Role.RadioButton) { onPick(c.key) }
-                    .semantics { contentDescription = "색 ${c.label}" },
+                    .semantics { contentDescription = "라벨 ${c.label}" },
                 contentAlignment = Alignment.Center,
             ) {
                 // 고른 색은 바깥 고리로 표시한다.

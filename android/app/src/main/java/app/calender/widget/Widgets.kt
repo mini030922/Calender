@@ -41,7 +41,7 @@ object Widgets {
     suspend fun refresh(context: Context) {
         today.value = LocalDate.now()
         update(context, AgendaWidget(), AgendaWidgetReceiver::class.java)
-        update(context, MonthWidget(), MonthWidgetReceiver::class.java)
+        update(context, PagesWidget(), MonthWidgetReceiver::class.java)
         update(context, PagesWidget(), PagesWidgetReceiver::class.java)
     }
 

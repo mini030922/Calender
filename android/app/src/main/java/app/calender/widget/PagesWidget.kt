@@ -1,6 +1,7 @@
 package app.calender.widget
 
 import android.content.Context
+import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -57,13 +58,16 @@ import app.calender.domain.Todo
 import app.calender.domain.forToday
 import app.calender.domain.label
 import app.calender.domain.long
+import app.calender.domain.on
 import app.calender.domain.overdue
+import app.calender.domain.timeOn
+import app.calender.domain.titleOrDefault
 import app.calender.todos
 import app.calender.ui.labelColor
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 
-/** 1쪽 리마인더, 2쪽 캘린더. 홈 화면 위젯은 옆으로 넘길 수 없어서 아래 탭을 눌러 바꾼다. */
+/** 1쪽은 오늘의 일정과 리마인더, 2쪽은 월간 달력. 홈 화면 위젯은 옆으로 넘길 수 없어서 아래 탭을 눌러 바꾼다. */
 class PagesWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
@@ -76,12 +80,15 @@ class PagesWidget : GlanceAppWidget() {
             val version by Widgets.settings.collectAsState()
             val events by remember(today) { monthEvents(context, today) }.collectAsState(firstEvents)
             val todos by remember { context.todos.all() }.collectAsState(firstTodos)
-            PagesContent(remember(version) { Widgets.page(context, widgetId) }, today, todos, events, widgetOpacity(id))
+            PagesContent(remember(version) { Widgets.page(context, widgetId) }, today, todos, events, DateFormat.is24HourFormat(context), widgetOpacity(id))
         }
     }
 }
 
-class PagesWidgetReceiver : GlanceAppWidgetReceiver() {
+/** 예전 월간 달력 위젯 자리에서도 같은 위젯이 나온다. */
+class MonthWidgetReceiver : PagesWidgetReceiver()
+
+open class PagesWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = PagesWidget()
 
     override fun onEnabled(context: Context) {
@@ -114,16 +121,16 @@ class ToggleTodo : ActionCallback {
 private val TabsHeight = 44.dp
 
 @Composable
-fun PagesContent(page: Int, today: LocalDate, todos: List<Todo>, events: List<Event>, opacity: Int = 100, scrolls: Boolean = true) {
+fun PagesContent(page: Int, today: LocalDate, todos: List<Todo>, events: List<Event>, is24: Boolean, opacity: Int = 100, scrolls: Boolean = true) {
     val size = LocalSize.current
     Column(GlanceModifier.widgetSurface(opacity)) {
         Box(GlanceModifier.fillMaxWidth().defaultWeight()) {
-            if (page == 0) TodoPage(today, todos.forToday(today), scrolls)
+            if (page == 0) TodayPage(today, events.on(today), todos.forToday(today), is24, scrolls)
             else CompositionLocalProvider(LocalSize provides DpSize(size.width, size.height - TabsHeight)) { MonthBody(today, events) }
         }
         Row(GlanceModifier.fillMaxWidth().height(TabsHeight).padding(horizontal = 12.dp)) {
-            PageTab("리마인더", 0, page)
-            PageTab("캘린더", 1, page)
+            PageTab("오늘", 0, page)
+            PageTab("달력", 1, page)
         }
     }
 }
@@ -142,27 +149,66 @@ private fun RowScope.PageTab(name: String, index: Int, page: Int) {
     }
 }
 
+private sealed interface TodayLine {
+    data class Section(val name: String, val events: Boolean) : TodayLine
+    data class Nothing(val text: String) : TodayLine
+    data class Item(val event: Event) : TodayLine
+    data class Task(val todo: Todo) : TodayLine
+}
+
 @Composable
-private fun TodoPage(today: LocalDate, todos: List<Todo>, scrolls: Boolean) {
+private fun TodayPage(today: LocalDate, events: List<Event>, todos: List<Todo>, is24: Boolean, scrolls: Boolean) {
     val context = LocalContext.current
-    val open = actionStartActivity(MainActivity.todoIntent(context))
+    val lines = buildList {
+        add(TodayLine.Section("일정", events = true))
+        if (events.isEmpty()) add(TodayLine.Nothing("오늘 일정이 없어요")) else events.forEach { add(TodayLine.Item(it)) }
+        add(TodayLine.Section("리마인더", events = false))
+        if (todos.isEmpty()) add(TodayLine.Nothing("할 일이 없어요")) else todos.forEach { add(TodayLine.Task(it)) }
+    }
     Column(GlanceModifier.fillMaxSize()) {
         Row(
-            GlanceModifier.fillMaxWidth().height(56.dp).padding(start = 18.dp, end = 6.dp).clickable(open),
+            GlanceModifier.fillMaxWidth().height(48.dp).padding(start = 18.dp, end = 18.dp, top = 6.dp).opens(context, today),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("${today.dayOfMonth}일", style = text(24.sp, WidgetColor.ink, FontWeight.Bold), maxLines = 1)
             Spacer(GlanceModifier.width(8.dp))
             Text(today.dayOfWeek.long(), GlanceModifier.defaultWeight(), style = text(15.sp, WidgetColor.day(today.dayOfWeek.value % 7, WidgetColor.sub)), maxLines = 1)
-            AddButton(MainActivity.todoIntent(context, add = true), "리마인더 추가")
         }
-        when {
-            todos.isEmpty() -> Box(GlanceModifier.fillMaxSize().padding(horizontal = 18.dp).clickable(open), contentAlignment = Alignment.TopStart) {
-                Text("할 일이 없어요", style = text(15.sp, WidgetColor.sub))
-            }
-            scrolls -> LazyColumn(GlanceModifier.fillMaxSize()) { items(todos, { it.id.hashCode().toLong() }) { TodoLine(it, today, open) } }
-            else -> Column(GlanceModifier.fillMaxSize()) { todos.take(10).forEach { TodoLine(it, today, open) } }
+        if (scrolls) LazyColumn(GlanceModifier.fillMaxSize()) { items(lines) { TodayRow(it, today, is24) } }
+        else Column(GlanceModifier.fillMaxSize()) { lines.take(10).forEach { TodayRow(it, today, is24) } }
+    }
+}
+
+@Composable
+private fun TodayRow(line: TodayLine, today: LocalDate, is24: Boolean) {
+    val context = LocalContext.current
+    when (line) {
+        is TodayLine.Section -> Row(GlanceModifier.fillMaxWidth().height(40.dp).padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(line.name, GlanceModifier.defaultWeight(), style = text(13.sp, WidgetColor.sub, FontWeight.Medium), maxLines = 1)
+            if (line.events) AddButton(MainActivity.intent(context, today, add = true), "일정 추가")
+            else AddButton(MainActivity.todoIntent(context, add = true), "리마인더 추가")
         }
+        is TodayLine.Nothing -> Text(line.text, GlanceModifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp), style = text(14.sp, WidgetColor.sub), maxLines = 1)
+        is TodayLine.Item -> EventLine(line.event, today, is24)
+        is TodayLine.Task -> TodoLine(line.todo, today, actionStartActivity(MainActivity.todoIntent(context)))
+    }
+}
+
+/** 시작 시각을 크게, 끝나는 시각을 그 아래 작게 쓴다. */
+@Composable
+private fun EventLine(event: Event, today: LocalDate, is24: Boolean) {
+    val (start, end) = event.timeOn(today, is24)
+    Row(
+        GlanceModifier.fillMaxWidth().height(46.dp).padding(horizontal = 18.dp).opens(LocalContext.current, today),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(GlanceModifier.width(80.dp)) {
+            Text(start, style = text(14.sp, WidgetColor.ink, FontWeight.Medium), maxLines = 1)
+            if (end != null) Text(end, style = text(12.sp, WidgetColor.sub), maxLines = 1)
+        }
+        Box(GlanceModifier.width(4.dp).height(30.dp).background(eventColor(event.color) { it.dot }).cornerRadius(2.dp)) {}
+        Spacer(GlanceModifier.width(10.dp))
+        Text(event.titleOrDefault(), GlanceModifier.defaultWeight(), style = text(15.sp, WidgetColor.ink, FontWeight.Medium), maxLines = 2)
     }
 }
 

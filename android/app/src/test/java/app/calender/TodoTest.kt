@@ -36,6 +36,11 @@ class TodoTest {
         assertEquals("오늘", all[3].label(today))
     }
 
+    @Test fun suggestsLabels() {
+        val names = mapOf("자료구조 수업" to "blue", "기말고사" to "red", "알바" to "orange", "친구 생일" to "yellow", "저녁 약속" to "pink", "과제 제출" to "red", "산책" to null)
+        names.forEach { (title, key) -> assertEquals(title, key, app.calender.ui.EventColor.suggest(title).key) }
+    }
+
     @Test fun checkingMovesToBottomAndBack() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), CalendarDb::class.java).build()
         val repo = TodoRepository(db.todos())

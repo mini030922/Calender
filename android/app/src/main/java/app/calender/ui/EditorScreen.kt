@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -102,7 +103,7 @@ fun EditorScreen(
 
     // Surface가 터치를 받아 아래에 깔린 달력이 눌리지 않게 한다.
     Surface(Modifier.fillMaxSize(), color = palette.bg) { Column(Modifier.systemBarsPadding().imePadding()) {
-        Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 8.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 8.dp, end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = close) { Icon(painterResource(R.drawable.ic_close), "닫기", tint = palette.ink) }
             Spacer(Modifier.weight(1f))
             Button(onClick = { onSave(draft) }, enabled = valid) { Text("저장", style = Type.bodyStrong) }
@@ -132,7 +133,7 @@ fun EditorScreen(
             HorizontalDivider(Modifier.padding(top = 8.dp), color = palette.line)
             PlainField(draft.note, { draft = draft.copy(note = it) }, "메모", Type.body, Modifier.padding(vertical = 20.dp), singleLine = false, minHeight = 72.dp)
             if (!isNew) {
-                TextButton(onClick = onDelete) { Text("일정 삭제", color = palette.sunday, style = Type.bodyStrong) }
+                TextButton(onClick = onDelete, Modifier.offset(x = (-12).dp)) { Text("일정 삭제", color = palette.sunday, style = Type.bodyStrong) }
             }
         }
     } }
@@ -156,7 +157,7 @@ fun EditorScreen(
 
 @Composable
 private fun WhenRow(label: String, date: LocalDate, time: LocalTime?, is24: Boolean, valid: Boolean, onDate: () -> Unit, onTime: () -> Unit) {
-    Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, Modifier.weight(1f), color = palette.ink, style = Type.body)
         ValueChip("${date.year}년 ${date.short()} (${date.dayOfWeek.short()})".removePrefix("${LocalDate.now().year}년 "), valid, onDate)
         if (time != null) ValueChip(time.label(is24), valid, onTime)

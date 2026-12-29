@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -28,6 +29,7 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
@@ -35,9 +37,13 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import app.calender.R
 import app.calender.domain.Event
+import app.calender.domain.Segment
 import app.calender.domain.WEEKDAYS
+import app.calender.domain.hiddenOn
+import app.calender.domain.layoutWeek
 import app.calender.domain.on
 import app.calender.domain.short
+import app.calender.domain.shownLanes
 import app.calender.domain.titleOrDefault
 import app.calender.domain.weeksOf
 import app.calender.repository
@@ -76,6 +82,8 @@ class MonthWidgetReceiver : GlanceAppWidgetReceiver() {
 private val Header = 52.dp
 private val Weekdays = 20.dp
 private val Bottom = 10.dp
+private val Side = 8.dp
+private val LaneHeight = 14.dp
 
 @Composable
 fun MonthContent(today: LocalDate, events: List<Event>) {
@@ -84,7 +92,7 @@ fun MonthContent(today: LocalDate, events: List<Event>) {
     val weeks = weeksOf(month)
     val size = LocalSize.current
     val rowHeight = (size.height - Header - Weekdays - Bottom) / weeks.size
-    val titles = if (size.width >= 280.dp) ((rowHeight - 24.dp) / 14.dp).toInt().coerceIn(0, 3) else 0
+    val maxLanes = if (size.width >= 280.dp) ((rowHeight - 23.dp) / LaneHeight).toInt().coerceIn(0, 3) else 0
     Column(GlanceModifier.widgetSurface()) {
         Row(
             GlanceModifier.fillMaxWidth().height(Header).padding(start = 18.dp, end = 6.dp).opens(context, today),
@@ -93,18 +101,23 @@ fun MonthContent(today: LocalDate, events: List<Event>) {
             Text("${month.monthValue}월", GlanceModifier.defaultWeight(), style = text(24.sp, WidgetColor.ink, FontWeight.Bold), maxLines = 1)
             AddButton(today)
         }
-        Row(GlanceModifier.fillMaxWidth().height(Weekdays).padding(horizontal = 8.dp)) {
+        Row(GlanceModifier.fillMaxWidth().height(Weekdays).padding(horizontal = Side)) {
             WEEKDAYS.forEachIndexed { i, name ->
                 Text(name, GlanceModifier.defaultWeight(), style = text(11.sp, WidgetColor.day(i, WidgetColor.sub)).copy(textAlign = TextAlign.Center))
             }
         }
-        Column(GlanceModifier.fillMaxWidth().defaultWeight().padding(start = 8.dp, end = 8.dp, bottom = Bottom)) {
+        val cell = (size.width - Side * 2) / 7
+        Column(GlanceModifier.fillMaxWidth().defaultWeight().padding(start = Side, end = Side, bottom = Bottom)) {
             weeks.forEach { start ->
-                Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
-                    repeat(7) { col ->
-                        val day = start.plusDays(col.toLong())
-                        Day(day, col, today, YearMonth.from(day) == month, events.on(day), titles, context, GlanceModifier.defaultWeight().fillMaxHeight())
+                val segments = layoutWeek(start, events)
+                Box(GlanceModifier.fillMaxWidth().defaultWeight()) {
+                    Row(GlanceModifier.fillMaxWidth().fillMaxHeight()) {
+                        repeat(7) { col ->
+                            val day = start.plusDays(col.toLong())
+                            Day(day, col, today, YearMonth.from(day) == month, events.on(day).size, dot = maxLanes == 0, context, GlanceModifier.defaultWeight().fillMaxHeight())
+                        }
                     }
+                    if (maxLanes > 0) Titles(segments, maxLanes, start, month, cell)
                 }
             }
         }
@@ -113,10 +126,10 @@ fun MonthContent(today: LocalDate, events: List<Event>) {
 
 @Composable
 private fun Day(
-    day: LocalDate, col: Int, today: LocalDate, inMonth: Boolean, events: List<Event>, titles: Int,
+    day: LocalDate, col: Int, today: LocalDate, inMonth: Boolean, count: Int, dot: Boolean,
     context: Context, modifier: GlanceModifier,
 ) {
-    val label = "${day.short()}${if (day == today) ", 오늘" else ""}${if (events.isEmpty()) "" else ", 일정 ${events.size}개"}"
+    val label = "${day.short()}${if (day == today) ", 오늘" else ""}${if (count == 0) "" else ", 일정 ${count}개"}"
     Column(modifier.opens(context, day).semantics { contentDescription = label }, horizontalAlignment = Alignment.CenterHorizontally) {
         val number = GlanceModifier.size(22.dp)
         Box(if (day == today) number.background(ImageProvider(R.drawable.widget_today)) else number, contentAlignment = Alignment.Center) {
@@ -129,24 +142,51 @@ private fun Day(
                 ),
             )
         }
-        when {
-            events.isEmpty() -> {}
-            titles == 0 -> { Spacer(GlanceModifier.height(1.dp)); Image(ImageProvider(R.drawable.widget_dot), null, GlanceModifier.size(4.dp)) }
-            else -> {
-                val shown = if (events.size > titles) titles - 1 else events.size
-                events.take(shown).forEach { Title(it.titleOrDefault(), it.allDay || it.isMultiDay, inMonth) }
-                if (events.size > shown) Text("+${events.size - shown}", GlanceModifier.height(14.dp), style = text(9.sp, WidgetColor.sub, FontWeight.Medium))
+        if (dot && count > 0) {
+            Spacer(GlanceModifier.height(1.dp))
+            Image(ImageProvider(R.drawable.widget_dot), null, GlanceModifier.size(4.dp))
+        }
+    }
+}
+
+/** 날짜 위에 겹쳐 그리는 일정 줄. 누르면 아래 날짜 칸이 받는다. */
+@Composable
+private fun Titles(segments: List<Segment>, maxLanes: Int, weekStart: LocalDate, month: YearMonth, cell: Dp) {
+    val shown = shownLanes(segments, maxLanes)
+    Column(GlanceModifier.fillMaxWidth().padding(top = 23.dp)) {
+        repeat(shown) { lane ->
+            Row(GlanceModifier.fillMaxWidth().height(LaneHeight)) {
+                var next = 0
+                segments.filter { it.lane == lane }.sortedBy { it.startCol }.forEach { s ->
+                    if (s.startCol > next) Spacer(GlanceModifier.width(cell * (s.startCol - next)))
+                    val inMonth = (s.startCol..s.endCol).any { YearMonth.from(weekStart.plusDays(it.toLong())) == month }
+                    Title(s.event, inMonth, GlanceModifier.width(cell * (s.endCol - s.startCol + 1)))
+                    next = s.endCol + 1
+                }
+            }
+        }
+        if (shown < maxLanes) Row(GlanceModifier.fillMaxWidth().height(LaneHeight)) {
+            repeat(7) { col ->
+                val hidden = hiddenOn(segments, col, shown)
+                Text(
+                    if (hidden > 0) "+$hidden" else "", GlanceModifier.width(cell),
+                    style = text(9.sp, WidgetColor.sub, FontWeight.Medium).copy(textAlign = TextAlign.Center),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun Title(title: String, filled: Boolean, inMonth: Boolean) {
-    Box(GlanceModifier.fillMaxWidth().height(14.dp).padding(horizontal = 1.dp, vertical = 1.dp)) {
-        val box = GlanceModifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 2.dp)
-        Box(if (filled) box.background(ImageProvider(R.drawable.widget_bar)) else box, contentAlignment = Alignment.CenterStart) {
-            Text(title, style = text(9.sp, if (!inMonth) WidgetColor.faint else if (filled) WidgetColor.onAccentSoft else WidgetColor.ink), maxLines = 1)
+private fun Title(event: Event, inMonth: Boolean, modifier: GlanceModifier) {
+    val filled = event.allDay || event.isMultiDay
+    Box(modifier.fillMaxHeight().padding(horizontal = 1.dp, vertical = 1.dp)) {
+        val box = GlanceModifier.fillMaxWidth().fillMaxHeight().padding(horizontal = if (filled) 4.dp else 1.dp)
+        Box(
+            if (filled) box.background(ImageProvider(R.drawable.widget_bar)) else box,
+            contentAlignment = if (event.isMultiDay) Alignment.CenterStart else Alignment.Center,
+        ) {
+            Text(event.titleOrDefault(), style = text(9.sp, if (!inMonth) WidgetColor.faint else if (filled) WidgetColor.onAccentSoft else WidgetColor.ink), maxLines = 1)
         }
     }
 }

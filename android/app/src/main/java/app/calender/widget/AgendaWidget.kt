@@ -83,7 +83,7 @@ private fun lines(today: LocalDate, events: List<Event>): List<Line> = buildList
 }
 
 @Composable
-fun AgendaContent(today: LocalDate, events: List<Event>, is24: Boolean) {
+fun AgendaContent(today: LocalDate, events: List<Event>, is24: Boolean, scrolls: Boolean = true) {
     val context = LocalContext.current
     val narrow = LocalSize.current.width < 220.dp
     val lines = lines(today, events)
@@ -101,25 +101,29 @@ fun AgendaContent(today: LocalDate, events: List<Event>, is24: Boolean) {
             Box(GlanceModifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, bottom = 12.dp).opens(context, today), contentAlignment = Alignment.TopStart) {
                 Text("예정된 일정 없음", style = text(15.sp, WidgetColor.sub))
             }
+        } else if (scrolls) {
+            LazyColumn(GlanceModifier.fillMaxSize()) { items(lines) { AgendaLine(it, today, is24, narrow, context) } }
         } else {
-            LazyColumn(GlanceModifier.fillMaxSize()) {
-                items(lines) { line ->
-                    when (line) {
-                        is Line.Day -> Text(
-                            listOfNotNull(relativeDay(line.day, today), "${line.day.dayOfMonth}일 ${line.day.dayOfWeek.long()}").joinToString(" "),
-                            GlanceModifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 2.dp).opens(context, line.day),
-                            style = text(13.sp, WidgetColor.sub, FontWeight.Medium), maxLines = 1,
-                        )
-                        Line.NothingToday -> Text(
-                            "오늘은 일정이 없어요",
-                            GlanceModifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp).opens(context, today),
-                            style = text(15.sp, WidgetColor.sub), maxLines = 1,
-                        )
-                        is Line.Item -> AgendaRow(line, is24, narrow, context)
-                    }
-                }
-            }
+            // 이미지 검수용. 스크롤 목록은 홈 화면 밖에서 그려지지 않는다.
+            Column(GlanceModifier.fillMaxSize()) { lines.take(10).forEach { AgendaLine(it, today, is24, narrow, context) } }
         }
+    }
+}
+
+@Composable
+private fun AgendaLine(line: Line, today: LocalDate, is24: Boolean, narrow: Boolean, context: Context) {
+    when (line) {
+        is Line.Day -> Text(
+            listOfNotNull(relativeDay(line.day, today), "${line.day.dayOfMonth}일 ${line.day.dayOfWeek.long()}").joinToString(" "),
+            GlanceModifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 2.dp).opens(context, line.day),
+            style = text(13.sp, WidgetColor.sub, FontWeight.Medium), maxLines = 1,
+        )
+        Line.NothingToday -> Text(
+            "오늘은 일정이 없어요",
+            GlanceModifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp).opens(context, today),
+            style = text(15.sp, WidgetColor.sub), maxLines = 1,
+        )
+        is Line.Item -> AgendaRow(line, is24, narrow, context)
     }
 }
 

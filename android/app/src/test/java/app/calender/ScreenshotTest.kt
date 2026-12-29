@@ -78,11 +78,12 @@ class ScreenshotTest {
         host.captureRoboImage("build/shots/$name.png")
     }
 
-    @Test fun widgetAgenda() = widget("widget_agenda_4x2", 360, 180) { AgendaContent(today, events, false) }
-    @Test fun widgetAgendaTall() = widget("widget_agenda_4x4", 360, 380) { AgendaContent(today, events, false) }
-    @Test fun widgetAgendaSmall() = widget("widget_agenda_2x2", 170, 180) { AgendaContent(today, events, false) }
+    @Test fun widgetAgenda() = widget("widget_agenda_4x2", 360, 180) { AgendaContent(today, events, false, scrolls = false) }
+    @Test fun widgetAgendaTall() = widget("widget_agenda_4x4", 360, 380) { AgendaContent(today, events, false, scrolls = false) }
+    @Test fun widgetAgendaSmall() = widget("widget_agenda_2x2", 170, 180) { AgendaContent(today, events, false, scrolls = false) }
     @Test fun widgetAgendaEmpty() = widget("widget_agenda_empty", 360, 180) { AgendaContent(today, emptyList(), false) }
-    @Test @Config(qualifiers = "+night") fun widgetAgendaDark() = widget("widget_agenda_dark", 360, 380) { AgendaContent(today, events, false) }
+    @Test @Config(qualifiers = "+night") fun widgetAgendaDark() = widget("widget_agenda_dark", 360, 380) { AgendaContent(today, events, false, scrolls = false) }
+    @Test fun editorLargeFont() { RuntimeEnvironment.setFontScale(1.5f); shot("editor_large_font") { EditorScreen(events.first { it.note.startsWith("서면") }, false, false, {}, {}, {}) } }
     @Test fun widgetMonth() = widget("widget_month_4x4", 360, 380) { MonthContent(today, events) }
     @Test fun widgetMonthTall() = widget("widget_month_4x5", 360, 480) { MonthContent(today, events) }
     @Test fun widgetMonthSmall() = widget("widget_month_3x3", 250, 260) { MonthContent(today, events) }

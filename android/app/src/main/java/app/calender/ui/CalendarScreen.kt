@@ -34,11 +34,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.calender.R
 import app.calender.domain.Event
 import app.calender.domain.EventIndex
@@ -93,13 +95,14 @@ fun CalendarScreen(
     ) { inner ->
         Column(Modifier.padding(inner).fillMaxSize()) {
             Row(
-                Modifier.fillMaxWidth().height(64.dp).padding(start = Gutter, end = 8.dp),
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = Gutter, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("${shown.monthValue}월", Modifier.alignByBaseline().semantics { heading() }, color = palette.ink, style = Type.month)
-                Spacer(Modifier.width(8.dp))
-                Text("${shown.year}", Modifier.alignByBaseline(), color = palette.sub, style = Type.body)
-                Spacer(Modifier.weight(1f))
+                Row(Modifier.weight(1f)) {
+                    Text("${shown.monthValue}월", Modifier.alignByBaseline().semantics { heading() }, color = palette.ink, style = Type.month)
+                    Spacer(Modifier.width(8.dp))
+                    Text("${shown.year}", Modifier.alignByBaseline(), color = palette.sub, style = Type.body)
+                }
                 if (selected != today) {
                     TextButton(onClick = { onSelect(today) }) { Text("오늘", color = palette.accent, style = Type.bodyStrong) }
                 }
@@ -148,7 +151,7 @@ private fun EventRow(event: Event, day: LocalDate, is24: Boolean, onClick: () ->
         Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 56.dp).padding(horizontal = Gutter, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(Modifier.width(88.dp)) {
+        Column(Modifier.width(with(LocalDensity.current) { 80.sp.toDp() })) {
             Text(first, color = palette.ink, style = Type.labelStrong.copy(lineHeight = Type.body.lineHeight), maxLines = 1)
             if (second != null) Text(second, color = palette.sub, style = Type.day, maxLines = 1)
         }

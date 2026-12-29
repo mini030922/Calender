@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,25 +30,36 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.calender.domain.Event
 import app.calender.domain.Segment
 import app.calender.domain.WEEKDAYS
+import app.calender.domain.hiddenOn
 import app.calender.domain.layoutWeek
 import app.calender.domain.long
 import app.calender.domain.on
 import app.calender.domain.short
+import app.calender.domain.shownLanes
 import app.calender.domain.titleOrDefault
 import app.calender.domain.weeksOf
 import java.time.LocalDate
 import java.time.YearMonth
 
-private val NumberArea = 28.dp
-private val LaneHeight = 16.dp
+// 글자 크기 설정을 따라 커지되, 한 칸에 두 자리 숫자가 들어가도록 달력 안에서는 1.3배까지만 키운다.
+private const val MaxGridFontScale = 1.3f
+private val gridScale: Float @Composable get() = LocalDensity.current.fontScale.coerceIn(1f, MaxGridFontScale)
 
 @Composable
-fun WeekdayHeader(modifier: Modifier = Modifier) {
+private fun GridFontScale(content: @Composable () -> Unit) {
+    val d = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale.coerceAtMost(MaxGridFontScale)), content = content)
+}
+
+@Composable
+fun WeekdayHeader(modifier: Modifier = Modifier) = GridFontScale {
     Row(modifier.fillMaxWidth().clearAndSetSemantics {}) {
         WEEKDAYS.forEachIndexed { i, name ->
             Text(name, Modifier.weight(1f), color = dayColor(i, palette.sub), style = Type.day, textAlign = TextAlign.Center)
@@ -70,15 +82,18 @@ fun MonthGrid(
     selected: LocalDate,
     onSelect: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
-) {
+) = GridFontScale {
+    val numberArea = 28.dp * gridScale
+    val laneHeight = 16.dp * gridScale
     val weeks = remember(month) { weeksOf(month) }
     val segments = remember(month, events) { weeks.map { layoutWeek(it, events) } }
     BoxWithConstraints(modifier) {
         val cell = maxWidth / 7
         val row = maxHeight / weeks.size
-        val lanes = ((row - NumberArea - 2.dp) / LaneHeight).toInt().coerceAtLeast(0)
+        val maxLanes = ((row - numberArea) / laneHeight).toInt().coerceAtLeast(0)
         Column {
             weeks.forEachIndexed { i, start ->
+                val lanes = shownLanes(segments[i], maxLanes)
                 Box(Modifier.fillMaxWidth().height(row)) {
                     Row {
                         repeat(7) { col ->
@@ -86,7 +101,8 @@ fun MonthGrid(
                             DayCell(
                                 day = day, col = col, inMonth = YearMonth.from(day) == month,
                                 isToday = day == today, isSelected = day == selected,
-                                hidden = segments[i].count { it.lane >= lanes && col in it.startCol..it.endCol },
+                                hidden = hiddenOn(segments[i], col, lanes),
+                                hiddenTop = numberArea + laneHeight * lanes,
                                 count = { events.on(day).size },
                                 onClick = { onSelect(day) },
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -94,7 +110,7 @@ fun MonthGrid(
                         }
                     }
                     segments[i].forEach { s ->
-                        if (s.lane < lanes) EventBar(s, start, month, cell)
+                        if (s.lane < lanes) EventBar(s, start, month, cell, numberArea, laneHeight)
                     }
                 }
             }
@@ -105,7 +121,7 @@ fun MonthGrid(
 @Composable
 private fun DayCell(
     day: LocalDate, col: Int, inMonth: Boolean, isToday: Boolean, isSelected: Boolean,
-    hidden: Int, count: () -> Int, onClick: () -> Unit, modifier: Modifier,
+    hidden: Int, hiddenTop: Dp, count: () -> Int, onClick: () -> Unit, modifier: Modifier,
 ) {
     val p = palette
     val shape = RoundedCornerShape(10.dp)
@@ -121,7 +137,7 @@ private fun DayCell(
                     (if (isToday) ", 오늘" else "") + if (n > 0) ", 일정 ${n}개" else ""
             },
     ) {
-        Box(Modifier.align(Alignment.TopCenter).padding(top = 2.dp).size(24.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.align(Alignment.TopCenter).padding(top = 2.dp).size(24.dp * gridScale), contentAlignment = Alignment.Center) {
             if (isToday) Box(Modifier.fillMaxSize().background(p.accent, CircleShape))
             Text(
                 day.dayOfMonth.toString(),
@@ -133,7 +149,7 @@ private fun DayCell(
         if (hidden > 0) {
             Text(
                 "+$hidden",
-                Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 3.dp).clearAndSetSemantics {},
+                Modifier.align(Alignment.TopCenter).padding(top = hiddenTop).clearAndSetSemantics {},
                 color = p.sub, style = Type.chip,
             )
         }
@@ -141,27 +157,27 @@ private fun DayCell(
 }
 
 @Composable
-private fun EventBar(s: Segment, weekStart: LocalDate, month: YearMonth, cell: Dp) {
+private fun EventBar(s: Segment, weekStart: LocalDate, month: YearMonth, cell: Dp, numberArea: Dp, laneHeight: Dp) {
     val p = palette
     val filled = s.event.allDay || s.event.isMultiDay
     val dim = (s.startCol..s.endCol).none { YearMonth.from(weekStart.plusDays(it.toLong())) == month }
     Box(
         Modifier
-            .offset(x = cell * s.startCol, y = NumberArea + LaneHeight * s.lane)
+            .offset(x = cell * s.startCol, y = numberArea + laneHeight * s.lane)
             .width(cell * (s.endCol - s.startCol + 1))
-            .height(LaneHeight)
+            .height(laneHeight)
             .padding(horizontal = 2.dp, vertical = .5.dp)
             .alpha(if (dim) .45f else 1f)
             .clip(RoundedCornerShape(4.dp))
             .background(if (filled) p.accentSoft else Color.Transparent)
-            .padding(horizontal = if (filled) 4.dp else 2.dp)
+            .padding(horizontal = if (filled) 4.dp else 1.dp)
             .clearAndSetSemantics {},
-        contentAlignment = Alignment.CenterStart,
+        contentAlignment = if (s.event.isMultiDay) Alignment.CenterStart else Alignment.Center,
     ) {
         Text(
             s.event.titleOrDefault(),
             color = if (filled) p.onAccentSoft else p.ink,
-            style = Type.chip, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+            style = Type.chip, maxLines = 1, overflow = TextOverflow.Clip,
         )
     }
 }

@@ -36,6 +36,11 @@ fun layoutWeek(weekStart: LocalDate, events: List<Event>): List<Segment> {
         }
 }
 
+/** 다 들어가지 않는 주는 마지막 줄을 "+n"에 내준다. */
+fun shownLanes(segments: List<Segment>, max: Int): Int = if (segments.any { it.lane >= max }) (max - 1).coerceAtLeast(0) else max
+
+fun hiddenOn(segments: List<Segment>, col: Int, shown: Int): Int = segments.count { it.lane >= shown && col in it.startCol..it.endCol }
+
 /** 날짜 조회용 메모리 인덱스. 월 화면은 전체 일정을 훑지 않는다. */
 class EventIndex(events: List<Event>) {
     private val byMonth: Map<YearMonth, List<Event>> = buildMap<YearMonth, MutableList<Event>> {

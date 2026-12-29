@@ -7,15 +7,22 @@ import app.calender.data.CalendarDb
 import app.calender.data.EventRepository
 import app.calender.data.TodoRepository
 import app.calender.reminder.Reminders
+import app.calender.sync.SyncCenter
 import app.calender.widget.Widgets
 
 class CalenderApp : Application() {
     private val db by lazy { Room.databaseBuilder(this, CalendarDb::class.java, "calendar.db").addMigrations(*CalendarDb.MIGRATIONS).build() }
 
-    val todos: TodoRepository by lazy { TodoRepository(db.todos(), onChanged = { Widgets.refresh(this) }) }
+    val syncCenter: SyncCenter by lazy { SyncCenter(this, db) }
+
+    val todos: TodoRepository by lazy { TodoRepository(db.todos(), onChanged = {
+            syncCenter.soon()
+            Widgets.refresh(this)
+        }) }
 
     val repository: EventRepository by lazy {
         EventRepository(db.events(), onChanged = {
+            syncCenter.soon()
             Reminders.sync(this)
             Widgets.refresh(this)
         })
@@ -25,3 +32,5 @@ class CalenderApp : Application() {
 val Context.repository: EventRepository get() = (applicationContext as CalenderApp).repository
 
 val Context.todos: TodoRepository get() = (applicationContext as CalenderApp).todos
+
+val Context.syncCenter: SyncCenter get() = (applicationContext as CalenderApp).syncCenter

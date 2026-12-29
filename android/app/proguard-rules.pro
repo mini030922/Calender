@@ -8,3 +8,6 @@
 # Glance는 위젯과 동작을 클래스 이름으로 저장한다. 업데이트 뒤에도 같은 이름이어야 서로 뒤바뀌지 않는다.
 -keepnames class * extends androidx.glance.appwidget.GlanceAppWidget
 -keepnames class * implements androidx.glance.appwidget.action.ActionCallback
+
+# WorkManager도 예약한 작업을 클래스 이름으로 저장한다.
+-keepnames class * extends androidx.work.ListenableWorker

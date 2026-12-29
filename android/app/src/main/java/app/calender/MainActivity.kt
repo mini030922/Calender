@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -47,12 +48,16 @@ import app.calender.ui.CalendarScreen
 import app.calender.ui.CalendarViewModel
 import app.calender.ui.CalenderTheme
 import app.calender.ui.EditorScreen
+import app.calender.ui.SettingsButton
+import app.calender.ui.SettingsScreen
 import app.calender.ui.Tab
 import app.calender.ui.TodoEditor
 import app.calender.ui.TodoScreen
 import app.calender.ui.palette
 import app.calender.widget.Widgets
+import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.YearMonth
 
 class MainActivity : ComponentActivity() {
     private val model: CalendarViewModel by viewModels {
@@ -88,13 +93,18 @@ class MainActivity : ComponentActivity() {
                 val todoList by model.todos.collectAsStateWithLifecycle()
                 val editingTodo by model.editingTodo.collectAsStateWithLifecycle()
 
+                val sync by syncCenter.state.collectAsStateWithLifecycle()
+                var showSettings by remember { mutableStateOf(false) }
+                LaunchedEffect(selected) { syncCenter.view(YearMonth.from(selected)) }
+                val settings = @Composable { SettingsButton(sync.error != null) { showSettings = true } }
+
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
                         when (tab) {
-                            Tab.Todos -> TodoScreen(todoList, today, snackbar, { model.addTodo() }, model::toggleTodo, model::openTodo, model::clearDone)
+                            Tab.Todos -> TodoScreen(todoList, today, snackbar, { model.addTodo() }, model::toggleTodo, model::openTodo, model::clearDone, settings)
                             Tab.Calendar -> CalendarScreen(
                                 index, today, selected, is24, snackbar, { model.selected.value = it }, { model.add() }, model::open,
-                                todoList, model::toggleTodo, model::openTodo,
+                                todoList, model::toggleTodo, model::openTodo, settings,
                             )
                         }
                     }
@@ -102,6 +112,18 @@ class MainActivity : ComponentActivity() {
                 }
                 Overlay(editing) { e -> EditorScreen(e.event, e.isNew, is24, ::save, { model.delete(e.event) }, model::close) }
                 Overlay(editingTodo) { e -> TodoEditor(e.todo, e.isNew, today, model::saveTodo, { model.deleteTodo(e.todo) }, model::closeTodo) }
+                Overlay(if (showSettings) Unit else null) {
+                    val pending by syncCenter.pending.collectAsStateWithLifecycle(0)
+                    val conflicts by syncCenter.conflicts.collectAsStateWithLifecycle(emptyList())
+                    SettingsScreen(
+                        sync, pending, conflicts, is24,
+                        onConnect = { repo, token -> lifecycleScope.launch { syncCenter.connect(repo, token) } },
+                        onSync = { lifecycleScope.launch { syncCenter.run() } },
+                        onDisconnect = syncCenter::disconnect,
+                        onOpenTokenPage = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/settings/personal-access-tokens/new"))) },
+                        onClose = { showSettings = false },
+                    )
+                }
                 val notificationsOff by model.notificationsOff.collectAsStateWithLifecycle()
                 LaunchedEffect(notificationsOff) {
                     if (!notificationsOff) return@LaunchedEffect
@@ -130,6 +152,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         model.refreshToday()
+        syncCenter.schedulePeriodic()
+        lifecycleScope.launch { syncCenter.run(manual = false) }
     }
 
     private fun handle(intent: Intent) {

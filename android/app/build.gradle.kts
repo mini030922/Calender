@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.mini030922.calender"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.4.1"
+        versionCode = 6
+        versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -78,6 +78,9 @@ dependencies {
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     implementation(libs.glance.appwidget)
+    implementation(libs.room.ktx)
+    implementation(libs.work.runtime)
+    implementation(libs.serialization.json)
 
     debugImplementation(libs.compose.test.manifest)
     testImplementation(platform(libs.compose.bom))

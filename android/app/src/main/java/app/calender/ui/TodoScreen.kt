@@ -82,6 +82,7 @@ fun TodoScreen(
     onToggle: (Todo) -> Unit,
     onOpen: (Todo) -> Unit,
     onClearDone: () -> Unit,
+    settings: @Composable () -> Unit = {},
 ) {
     val now = remember(todos, today) { todos.forToday(today) }
     val later = remember(todos, today) { todos.upcoming(today) }
@@ -103,6 +104,7 @@ fun TodoScreen(
                         Text("${today.monthValue}월 ${today.dayOfWeek.long()}", Modifier.alignByBaseline().padding(start = 8.dp), color = palette.sub, style = Type.body)
                     }
                     if (now.any { it.done }) TextButton(onClick = onClearDone) { Text("완료 지우기", color = palette.sub, style = Type.labelStrong) }
+                    settings()
                 }
             }
             if (now.isEmpty()) item(key = "empty") {

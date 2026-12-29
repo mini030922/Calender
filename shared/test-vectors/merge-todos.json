@@ -1,0 +1,529 @@
+[
+  {
+    "name": "first_push",
+    "description": "파일이 없으면 만든다",
+    "input": {
+      "now": "2026-03-20T00:00:00.000Z",
+      "base": [],
+      "local": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "remote": {
+        "todos": null
+      }
+    },
+    "expected": {
+      "local": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "push": {
+        "todos": {
+          "schemaVersion": 1,
+          "todos": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "title": "장보기",
+              "date": null,
+              "dueDate": null,
+              "done": false,
+              "doneAt": null,
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-01T00:00:00.000Z",
+              "deleted": false
+            }
+          ]
+        }
+      },
+      "conflicts": [],
+      "heldIds": [],
+      "needMonths": [],
+      "blockedMonths": []
+    }
+  },
+  {
+    "name": "check_vs_rename",
+    "description": "한쪽은 완료, 다른 쪽은 제목 수정. 둘 다 남는다",
+    "input": {
+      "now": "2026-03-20T00:00:00.000Z",
+      "base": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "local": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": true,
+          "doneAt": "2026-03-05T00:00:00.000Z",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-05T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "remote": {
+        "todos": {
+          "schemaVersion": 1,
+          "todos": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "title": "마트",
+              "date": null,
+              "dueDate": null,
+              "done": false,
+              "doneAt": null,
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-06T00:00:00.000Z",
+              "deleted": false
+            }
+          ]
+        }
+      }
+    },
+    "expected": {
+      "local": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "마트",
+          "date": null,
+          "dueDate": null,
+          "done": true,
+          "doneAt": "2026-03-05T00:00:00.000Z",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-06T00:00:00.001Z",
+          "deleted": false
+        }
+      ],
+      "push": {
+        "todos": {
+          "schemaVersion": 1,
+          "todos": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "title": "마트",
+              "date": null,
+              "dueDate": null,
+              "done": true,
+              "doneAt": "2026-03-05T00:00:00.000Z",
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-06T00:00:00.001Z",
+              "deleted": false
+            }
+          ]
+        }
+      },
+      "conflicts": [],
+      "heldIds": [],
+      "needMonths": [],
+      "blockedMonths": []
+    }
+  },
+  {
+    "name": "both_checked",
+    "description": "둘 다 완료. 나중에 완료한 쪽의 시각을 쓴다",
+    "input": {
+      "now": "2026-03-20T00:00:00.000Z",
+      "base": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "local": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": true,
+          "doneAt": "2026-03-05T00:00:00.000Z",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-05T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "remote": {
+        "todos": {
+          "schemaVersion": 1,
+          "todos": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "title": "장보기",
+              "date": null,
+              "dueDate": null,
+              "done": true,
+              "doneAt": "2026-03-06T00:00:00.000Z",
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-06T00:00:00.000Z",
+              "deleted": false
+            }
+          ]
+        }
+      }
+    },
+    "expected": {
+      "local": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": true,
+          "doneAt": "2026-03-06T00:00:00.000Z",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-06T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "push": {},
+      "conflicts": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "field": "done",
+          "kept": "remote"
+        }
+      ],
+      "heldIds": [],
+      "needMonths": [],
+      "blockedMonths": []
+    }
+  },
+  {
+    "name": "shared_vs_dated",
+    "description": "한쪽은 종료 날짜, 다른 쪽은 날짜 지정. 한 묶음이라 섞이지 않는다",
+    "input": {
+      "now": "2026-03-20T00:00:00.000Z",
+      "base": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "local": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": "2026-03-30",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-05T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "remote": {
+        "todos": {
+          "schemaVersion": 1,
+          "todos": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "title": "장보기",
+              "date": "2026-03-12",
+              "dueDate": null,
+              "done": false,
+              "doneAt": null,
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-06T00:00:00.000Z",
+              "deleted": false
+            }
+          ]
+        }
+      }
+    },
+    "expected": {
+      "local": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": "2026-03-12",
+          "dueDate": null,
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-06T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "push": {},
+      "conflicts": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "field": "when",
+          "kept": "remote"
+        }
+      ],
+      "heldIds": [],
+      "needMonths": [],
+      "blockedMonths": []
+    }
+  },
+  {
+    "name": "unknown_fields",
+    "description": "모르는 필드를 보존한다",
+    "input": {
+      "now": "2026-03-20T00:00:00.000Z",
+      "base": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false,
+          "star": true
+        }
+      ],
+      "local": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": true,
+          "doneAt": "2026-03-05T00:00:00.000Z",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-05T00:00:00.000Z",
+          "deleted": false,
+          "star": true
+        }
+      ],
+      "remote": {
+        "todos": {
+          "schemaVersion": 1,
+          "todos": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "title": "장보기",
+              "date": null,
+              "dueDate": null,
+              "done": false,
+              "doneAt": null,
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-01T00:00:00.000Z",
+              "deleted": false,
+              "star": true
+            }
+          ],
+          "listName": "집"
+        }
+      }
+    },
+    "expected": {
+      "local": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": true,
+          "doneAt": "2026-03-05T00:00:00.000Z",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-05T00:00:00.000Z",
+          "deleted": false,
+          "star": true
+        }
+      ],
+      "push": {
+        "todos": {
+          "schemaVersion": 1,
+          "listName": "집",
+          "todos": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "title": "장보기",
+              "date": null,
+              "dueDate": null,
+              "done": true,
+              "doneAt": "2026-03-05T00:00:00.000Z",
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-05T00:00:00.000Z",
+              "deleted": false,
+              "star": true
+            }
+          ]
+        }
+      },
+      "conflicts": [],
+      "heldIds": [],
+      "needMonths": [],
+      "blockedMonths": []
+    }
+  },
+  {
+    "name": "remote_delete",
+    "description": "다른 기기에서 지운 할 일",
+    "input": {
+      "now": "2026-03-20T00:00:00.000Z",
+      "base": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "local": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "remote": {
+        "todos": {
+          "schemaVersion": 1,
+          "todos": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "title": "장보기",
+              "date": null,
+              "dueDate": null,
+              "done": false,
+              "doneAt": null,
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-07T00:00:00.000Z",
+              "deleted": true
+            }
+          ]
+        }
+      }
+    },
+    "expected": {
+      "local": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-07T00:00:00.000Z",
+          "deleted": true
+        }
+      ],
+      "push": {},
+      "conflicts": [],
+      "heldIds": [],
+      "needMonths": [],
+      "blockedMonths": []
+    }
+  },
+  {
+    "name": "file_vanished",
+    "description": "받은 적 있는 파일이 사라지면 멈춘다",
+    "input": {
+      "now": "2026-03-20T00:00:00.000Z",
+      "base": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "local": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "remote": {
+        "todos": null
+      }
+    },
+    "expected": {
+      "local": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "장보기",
+          "date": null,
+          "dueDate": null,
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "push": {},
+      "conflicts": [],
+      "heldIds": [],
+      "needMonths": [],
+      "blockedMonths": [
+        "todos"
+      ]
+    }
+  }
+]

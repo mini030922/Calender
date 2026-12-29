@@ -4,14 +4,27 @@ from datetime import date, datetime, timedelta
 
 SCHEMA_VERSION = 1
 PURGE_DAYS = 90
-TIME_GROUP = ("date", "endDate", "startTime", "endTime", "allDay")
-KEY_ORDER = ("id", "title", "date", "endDate", "startTime", "endTime", "allDay", "note",
-             "createdAt", "updatedAt", "deleted", "movedTo")
-SPECIAL = set(TIME_GROUP) | {"id", "createdAt", "updatedAt", "deleted", "movedTo"}
 
 
-def month_of(ev):
-    return ev["date"][:7]
+class Kind:
+    """일정과 리마인더는 묶음과 파일 나누는 방법만 다르고 병합 규칙은 같다."""
+
+    def __init__(self, array, groups, key_order, file_of, sort_key):
+        self.array, self.groups, self.key_order = array, groups, key_order
+        self.file_of, self.sort_key = file_of, sort_key
+        self.special = {f for _, g in groups for f in g} | {"id", "createdAt", "updatedAt", "deleted", "movedTo"}
+
+
+EVENTS = Kind(
+    "events", [("time", ("date", "endDate", "startTime", "endTime", "allDay"))],
+    ("id", "title", "date", "endDate", "startTime", "endTime", "allDay", "note", "createdAt", "updatedAt", "deleted", "movedTo"),
+    lambda e: e["date"][:7], lambda e: (e["date"], e["startTime"] or "", e["id"]))
+
+# 리마인더는 파일 하나("todos")에 모두 들어 있다.
+TODOS = Kind(
+    "todos", [("when", ("date", "dueDate")), ("done", ("done", "doneAt"))],
+    ("id", "title", "date", "dueDate", "done", "doneAt", "createdAt", "updatedAt", "deleted"),
+    lambda e: "todos", lambda e: (e["createdAt"], e["id"]))
 
 
 def ts(value):
@@ -22,9 +35,10 @@ def fmt(t):
     return t.strftime("%Y-%m-%dT%H:%M:%S.") + f"{t.microsecond // 1000:03d}Z"
 
 
-def normalize(ev):
+def normalize(ev, kind=EVENTS):
     ev = dict(ev)
-    ev.setdefault("endDate", ev["date"])
+    if kind is EVENTS:
+        ev.setdefault("endDate", ev["date"])
     ev["updatedAt"] = fmt(ts(ev["updatedAt"]))
     ev["createdAt"] = fmt(ts(ev["createdAt"]))
     return ev
@@ -38,34 +52,30 @@ def canon(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True)
 
 
-def sort_key(ev):
-    return (ev["date"], ev["startTime"] or "", ev["id"])
-
-
-def ordered(ev):
-    out = {k: ev[k] for k in KEY_ORDER if k in ev}
+def ordered(ev, kind=EVENTS):
+    out = {k: ev[k] for k in kind.key_order if k in ev}
     out.update({k: ev[k] for k in sorted(ev) if k not in out})
     return out
 
 
-def serialize(file):
-    head = {"schemaVersion": file["schemaVersion"], "month": file["month"]}
-    head.update({k: file[k] for k in sorted(file) if k not in ("schemaVersion", "month", "events")})
-    head["events"] = [ordered(e) for e in sorted(file["events"], key=sort_key)]
+def serialize(file, kind=EVENTS):
+    head = {k: file[k] for k in ("schemaVersion", "month") if k in file}
+    head.update({k: file[k] for k in sorted(file) if k not in ("schemaVersion", "month", kind.array)})
+    head[kind.array] = [ordered(e, kind) for e in sorted(file[kind.array], key=kind.sort_key)]
     return json.dumps(head, ensure_ascii=False, indent=2) + "\n"
 
 
 def collapse(copies):
     """같은 id의 원격 레코드 여러 개 중 하나를 고른다."""
-    return max(copies, key=lambda e: (e["updatedAt"], not e["deleted"], e["date"], canon(e)))
+    return max(copies, key=lambda e: (e["updatedAt"], not e["deleted"], e["date"] or "", canon(e)))
 
 
-def merge_fields(b, l, r):
+def merge_fields(b, l, r, kind):
     """셋 다 있고 양쪽이 모두 바뀐 살아 있는 레코드의 필드 병합."""
     local_later = l["updatedAt"] > r["updatedAt"]
     out, conflicts = {"id": r["id"]}, []
-    keys = {k for e in (b, l, r) for k in e} - SPECIAL
-    groups = [("time", TIME_GROUP)] + [(k, (k,)) for k in sorted(keys)]
+    keys = {k for e in (b, l, r) for k in e} - kind.special
+    groups = kind.groups + [(k, (k,)) for k in sorted(keys)]
     for name, fields in groups:
         pick = lambda e: {f: e[f] for f in fields if f in e}
         vb, vl, vr = pick(b), pick(l), pick(r)
@@ -93,7 +103,7 @@ def stamp(out, l, r):
     return out
 
 
-def merge_event(b, l, r):
+def merge_record(b, l, r, kind):
     if l is None:
         l = b
     if l is None:
@@ -119,25 +129,26 @@ def merge_event(b, l, r):
         local_wins = (l["updatedAt"], l["deleted"]) > (r["updatedAt"], r["deleted"])
         return (l if local_wins else r), ([] if l["deleted"] == r["deleted"] else
                 [{"id": r["id"], "field": "deleted", "kept": "local" if local_wins else "remote"}])
-    out, conflicts = merge_fields(b, l, r)
+    out, conflicts = merge_fields(b, l, r, kind)
     return stamp(out, l, r), conflicts
 
 
-def merge(inp):
-    base = {e["id"]: normalize(e) for e in inp["base"]}
-    local = {e["id"]: normalize(e) for e in inp["local"]}
+def merge(inp, kind=EVENTS):
+    month_of = kind.file_of
+    base = {e["id"]: normalize(e, kind) for e in inp["base"]}
+    local = {e["id"]: normalize(e, kind) for e in inp["local"]}
     base_months = {month_of(e) for e in base.values()}
     fetched, blocked = {}, set()
     for m, f in inp["remote"].items():
         if f is None and m in base_months or f is not None and f["schemaVersion"] > SCHEMA_VERSION:
             blocked.add(m)
         else:
-            f = f or {"schemaVersion": SCHEMA_VERSION, "month": m, "events": []}
-            fetched[m] = {**f, "events": [normalize(e) for e in f["events"]]}
+            f = f or {"schemaVersion": SCHEMA_VERSION, **({"month": m} if kind is EVENTS else {}), kind.array: []}
+            fetched[m] = {**f, kind.array: [normalize(e, kind) for e in f[kind.array]]}
     files = {}
     for m, f in fetched.items():
         groups = {}
-        for e in f["events"]:
+        for e in f[kind.array]:
             groups.setdefault(e["id"], []).append(e)
         files[m] = {i: collapse(c) for i, c in groups.items()}
     before = {m: {i: dict(e) for i, e in f.items()} for m, f in files.items()}
@@ -160,7 +171,7 @@ def merge(inp):
                     held.append(i)
                     need |= missing - blocked
             continue
-        w, c = merge_event(b, l, r)
+        w, c = merge_record(b, l, r, kind)
         conflicts += c
         if w is None:
             continue
@@ -188,8 +199,8 @@ def merge(inp):
             del files[m][i]
             if i in result and result[i]["deleted"] and month_of(result[i]) == m:
                 del result[i]
-        push[m] = json.loads(serialize({**fetched[m], "events": list(files[m].values())}))
-    return {"local": [ordered(e) for e in sorted(result.values(), key=sort_key)], "push": push,
+        push[m] = json.loads(serialize({**fetched[m], kind.array: list(files[m].values())}, kind))
+    return {"local": [ordered(e, kind) for e in sorted(result.values(), key=kind.sort_key)], "push": push,
             "conflicts": sorted(conflicts, key=lambda c: (c["id"], c["field"])),
             "heldIds": held, "needMonths": sorted(need), "blockedMonths": sorted(blocked)}
 

@@ -7,6 +7,10 @@ import androidx.room.RoomDatabase
 import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import app.calender.sync.BaseEntity
+import app.calender.sync.ConflictEntity
+import app.calender.sync.FileEntity
+import app.calender.sync.SyncDao
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -27,10 +31,11 @@ interface EventDao {
     suspend fun put(event: EventEntity)
 }
 
-@Database(entities = [EventEntity::class, TodoEntity::class], version = 3)
+@Database(entities = [EventEntity::class, TodoEntity::class, BaseEntity::class, FileEntity::class, ConflictEntity::class], version = 4)
 abstract class CalendarDb : RoomDatabase() {
     abstract fun events(): EventDao
     abstract fun todos(): TodoDao
+    abstract fun sync(): SyncDao
 
     companion object {
         /** 버전이 올라도 기존 일정을 그대로 둔 채 구조만 바꾼다. */
@@ -40,6 +45,13 @@ abstract class CalendarDb : RoomDatabase() {
                 2,
                 "CREATE TABLE IF NOT EXISTS todos (id TEXT NOT NULL, title TEXT NOT NULL, date TEXT, dueDate TEXT, done INTEGER NOT NULL, " +
                     "doneAt TEXT, createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL, deleted INTEGER NOT NULL, extra_json TEXT, dirty INTEGER NOT NULL, PRIMARY KEY(id))",
+            ),
+            migration(
+                3,
+                "CREATE TABLE IF NOT EXISTS record_base (kind TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY(kind, id))",
+                "CREATE TABLE IF NOT EXISTS sync_files (path TEXT NOT NULL, sha TEXT NOT NULL, content TEXT NOT NULL, PRIMARY KEY(path))",
+                "CREATE TABLE IF NOT EXISTS conflict_log (number INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, at TEXT NOT NULL, title TEXT NOT NULL, " +
+                    "field TEXT NOT NULL, kept TEXT NOT NULL, lost TEXT NOT NULL)",
             ),
         )
 

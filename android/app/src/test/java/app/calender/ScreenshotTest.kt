@@ -30,6 +30,9 @@ import app.calender.ui.CalendarScreen
 import app.calender.ui.CalenderTheme
 import app.calender.ui.EditorScreen
 import app.calender.ui.MonthPicker
+import app.calender.ui.SettingsScreen
+import app.calender.sync.ConflictEntity
+import app.calender.sync.SyncState
 import app.calender.widget.AgendaContent
 import app.calender.widget.WidgetSettings
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -115,6 +118,14 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "+night") fun widgetTodayTranslucent() = widget("widget_today_translucent", 360, 520) { PagesContent(0, today, todos, events.filter { it.title != "통화" }, false, 60, scrolls = false) }
     @Test fun widgetTodayEmpty() = widget("widget_today_empty", 360, 380) { PagesContent(0, today, emptyList(), emptyList(), false, scrolls = false) }
     @Test fun widgetPagesMonth() = widget("widget_pages_month", 360, 380) { PagesContent(1, today, todos, events, false, scrolls = false) }
+
+    @Test fun settingsConnect() = shot("settings_connect") { SettingsScreen(SyncState(null), 0, emptyList(), false, { _, _ -> }, {}, {}, {}, {}) }
+    @Test fun settingsConnected() = shot("settings_connected") {
+        SettingsScreen(SyncState("mini030922/Calender_data", last = java.time.Instant.now()), 2, listOf(ConflictEntity(1, "", "저녁 약속", "title", "remote", "")), false, { _, _ -> }, {}, {}, {}, {})
+    }
+    @Test @Config(qualifiers = "+night") fun settingsError() = shot("settings_error") {
+        SettingsScreen(SyncState("mini030922/Calender_data", error = "토큰이 만료됐거나 맞지 않아요. 새 토큰을 넣어 주세요."), 2, emptyList(), false, { _, _ -> }, {}, {}, {}, {})
+    }
 
     @Test fun widgetSettings() = shot("widget_settings") { Backdrop(0.dp) { WidgetSettings(60, {}, {}) } }
 

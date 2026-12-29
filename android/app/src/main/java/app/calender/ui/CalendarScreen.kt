@@ -78,6 +78,7 @@ fun CalendarScreen(
     todos: List<Todo> = emptyList(),
     onToggleTodo: (Todo) -> Unit = {},
     onOpenTodo: (Todo) -> Unit = {},
+    settings: @Composable () -> Unit = {},
 ) {
     val todoDays = remember(todos) { todos.filter { !it.done && !it.deleted }.mapNotNullTo(HashSet()) { it.date ?: it.dueDate } }
     val pager = rememberPagerState(initialPage = page(YearMonth.from(selected))) { Pages }
@@ -127,6 +128,7 @@ fun CalendarScreen(
                 if (selected != today) {
                     TextButton(onClick = { onSelect(today) }) { Text("오늘", color = palette.accent, style = Type.bodyStrong) }
                 }
+                settings()
             }
             WeekdayHeader(Modifier.padding(horizontal = 8.dp).padding(bottom = 6.dp))
             HorizontalPager(pager, Modifier.fillMaxWidth().weight(.58f), beyondViewportPageCount = 1, key = { it }) { p ->

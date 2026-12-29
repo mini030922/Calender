@@ -71,7 +71,8 @@
 
 - 병합은 일정과 같은 필드별 규칙입니다. `date`와 `dueDate`가 한 묶음, `done`과 `doneAt`이 한 묶음입니다.
 - 오늘 목록에는 공용 전부, 오늘 날짜의 할 일, 지난 날짜의 끝내지 않은 할 일이 나옵니다. 종료 날짜가 지난 공용은 끝냈을 때만 숨깁니다.
-- 끝내지 않은 것이 위, 끝낸 것이 맨 아래입니다. 끝내도 지우지 않습니다.
+- 파일 안에서는 `createdAt`, `id` 순으로 정렬합니다. 필드 순서는 `id`, `title`, `date`, `dueDate`, `done`, `doneAt`, `createdAt`, `updatedAt`, `deleted`이고 모르는 필드는 그 뒤에 이름순입니다.
+- 앱에서 끝내지 않은 것이 위, 끝낸 것이 맨 아래입니다. 끝내도 지우지 않습니다.
 
 ## 3. 직렬화
 
@@ -122,6 +123,7 @@ UTF-8(BOM 없음), 들여쓰기 2칸, 줄바꿈 LF, 파일 끝 줄바꿈 1개. �
 | 파일 | 내용 |
 |---|---|
 | `merge.json` | `input`(now, base, local, remote)과 `expected`. `remote`에서 빠진 달은 받지 않은 달, `null`은 저장소에 없는 파일 |
+| `merge-todos.json` | 리마인더 병합. 형식은 같고 `remote`의 이름은 항상 `todos` |
 | `display.json` | 날짜별로 보여야 하는 일정 `id` 순서 |
 | `sync-months.json` | 기준 달 목록과 동기화 대상 달 |
 | `serialize.json`, `serialize-expected.json` | 입력과, 바이트까지 같아야 하는 출력 파일 |

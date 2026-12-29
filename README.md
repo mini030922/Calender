@@ -1,9 +1,10 @@
 # Calender
 
-Windows와 Android에서 함께 쓰는 캘린더 앱입니다. 현재 설계와 병합 규칙이 정해졌고 앱은 아직 없습니다.
+Windows와 Android에서 함께 쓰는 캘린더와 리마인더 앱입니다. Android 앱은 시험판이 동작하고, Windows 앱은 만드는 중입니다.
 
 - [SPEC.md](SPEC.md): 전체 명세
 - [shared/schema.md](shared/schema.md): 데이터 형식과 병합 규칙
+- [DESIGN.md](DESIGN.md): 디자인 기준
 - `shared/test-vectors/`: 두 앱이 함께 통과해야 하는 테스트 데이터
 
 규칙 테스트 실행: `python3 shared/reference/run_tests.py`

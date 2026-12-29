@@ -30,16 +30,21 @@ jobs:
       - name: 앱을 띄워 화면 그리기
         shell: pwsh
         run: |
+          $theme = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+          New-Item -Force $theme | Out-Null
+          Set-ItemProperty $theme AppsUseLightTheme 0 -Type DWord
           $p = Start-Process out/Calender/Calender.exe -ArgumentList "--shots","$pwd\shots" -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); "SMOKE 시간 초과" }
           "SMOKE 종료 코드 $($p.ExitCode)"
+          if (Test-Path shots/steps.txt) { Get-Content shots/steps.txt | ForEach-Object { "SMOKE 순서 $_" } }
+          if (Test-Path $env:LOCALAPPDATA\Calender\error.log) { Get-Content $env:LOCALAPPDATA\Calender\error.log | ForEach-Object { "SMOKE 기록 $_" } }
           if (Test-Path shots/error.txt) { Get-Content shots/error.txt | ForEach-Object { "SMOKE $_" } }
           Get-ChildItem shots -ErrorAction SilentlyContinue | ForEach-Object { "SMOKE $($_.Name) $($_.Length)" }
           "SMOKE 앱 크기 $([math]::Round((Get-ChildItem out/Calender -Recurse | Measure-Object Length -Sum).Sum / 1MB)) MB"
           Get-ChildItem out/Calender -Recurse -File | Sort-Object Length -Descending | Select-Object -First 14 | ForEach-Object { "SMOKE 큰 파일 $($_.Name) $([math]::Round($_.Length/1MB,1))" }
           Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='.NET Runtime','Application Error'} -MaxEvents 3 -ErrorAction SilentlyContinue | ForEach-Object { "SMOKE $($_.Message)" }
           $n = (Get-ChildItem shots/*.png).Count; "SMOKE 이미지 $n 개"
-          if ($p.ExitCode -ne 0 -or $n -ne 7) { exit 1 }
+          if ($p.ExitCode -ne 0 -or $n -ne 13) { exit 1 }
       - name: 평소처럼 실행하기 (트레이, 위젯, 알림)
         shell: pwsh
         run: |

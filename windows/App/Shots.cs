@@ -38,7 +38,7 @@ internal static class Shots
                 await Shot(widget, widget.Root, ElementTheme.Light, widget.Refresh, Path.Combine(folder, "win_widget_empty.png"));
                 widget.Close();
             }
-            Console.WriteLine("SMOKE ok");
+            await Live(store, folder);
             return true;
         }
         catch (Exception e) { File.WriteAllText(Path.Combine(folder, "error.txt"), e.ToString()); return false; }
@@ -51,6 +51,11 @@ internal static class Shots
         await Task.Delay(500);
         refresh();
         await Task.Delay(900);
+        await Save(root, path);
+    }
+
+    private static async Task Save(UIElement root, string path)
+    {
         var bitmap = new RenderTargetBitmap();
         await bitmap.RenderAsync(root);
         var pixels = await bitmap.GetPixelsAsync();
@@ -60,6 +65,43 @@ internal static class Shots
         await encoder.FlushAsync();
         using var file = File.Create(path);
         await stream.AsStreamForRead().CopyToAsync(file);
+    }
+
+    /// <summary>실제 사용 순서 그대로: 강제로 다시 그리지 않고, 창을 열자마자 편집 창까지 띄운다.</summary>
+    private static async Task Live(Store store, string folder)
+    {
+        var steps = Path.Combine(folder, "steps.txt");
+        void Step(string t) => File.AppendAllText(steps, t + "\n");
+        using var empty = new Store(":memory:");
+        foreach (var (name, data) in new[] { ("filled", store), ("empty", empty) })
+        {
+            Step($"{name}: 창 만들기");
+            var main = new MainWindow(data, null, Today);
+            var root = (Grid)main.Root;
+            root.ActualThemeChanged += (_, _) => Step($"{name}: 테마 바뀜 {root.ActualTheme}");
+            main.Open();
+            await Task.Delay(1500);
+            Step($"{name}: 테마 {root.ActualTheme}, 영역 {root.Children.Count}개, 달력 {(root.Children[0] as Grid)?.Children.Count}개");
+            await Save(root, Path.Combine(folder, $"live_{name}.png"));
+            if (root.Children.Count != 2) throw new InvalidOperationException("화면이 덜 그려졌어요");
+            foreach (var (what, open) in new (string, Action)[]
+            {
+                ("todo", () => main.Edit(new Todo(Guid.NewGuid().ToString(), ""), true)),
+                ("event", () => main.Edit(Editors.NewEvent(Today), true)),
+            })
+            {
+                Step($"{name}: {what} 열기");
+                open();
+                await Task.Delay(1500);
+                var dialog = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(root.XamlRoot).Select(x => x.Child).OfType<ContentDialog>().FirstOrDefault()
+                    ?? throw new InvalidOperationException($"{what} 창이 열리지 않았어요");
+                await Save(dialog, Path.Combine(folder, $"live_{name}_{what}.png"));
+                dialog.Hide();
+                await Task.Delay(700);
+                Step($"{name}: {what} 닫힘");
+            }
+            main.Quit();
+        }
     }
 
     private static void Fill(Store s)

@@ -1,0 +1,5 @@
+-dontshrink
+-dontoptimize
+-dontobfuscate
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.lang.model.element.**

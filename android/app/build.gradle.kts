@@ -34,6 +34,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            testProguardFiles("proguard-test-rules.pro")
         }
         // 정식 빌드와 같은 최적화를 거치는 시험용 APK
         create("preview") {

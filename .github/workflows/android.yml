@@ -67,4 +67,4 @@ jobs:
           target: google_apis
           arch: x86_64
           working-directory: android
-          script: ./gradlew connectedPreviewAndroidTest -PtestBuildType=preview --stacktrace || (adb logcat -d | grep -E "WM-|Glance|AndroidRuntime|WidgetDraws" | tail -60; exit 1)
+          script: ./gradlew connectedPreviewAndroidTest -PtestBuildType=preview --stacktrace || (adb logcat -d | grep -E "calender|Input Merger|AndroidRuntime|WidgetDraws" | tail -60; exit 1)

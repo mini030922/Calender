@@ -1,0 +1,50 @@
+{
+  "input": {
+    "schemaVersion": 1,
+    "month": "2026-03",
+    "events": [
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "title": "치과",
+        "date": "2026-03-14",
+        "endDate": "2026-03-14",
+        "startTime": "14:30",
+        "endTime": "15:30",
+        "allDay": false,
+        "note": "",
+        "createdAt": "2026-03-01T00:00:00.000Z",
+        "updatedAt": "2026-03-01T00:00:00.000Z",
+        "deleted": false,
+        "color": "red"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "title": "치과",
+        "date": "2026-03-14",
+        "endDate": "2026-03-14",
+        "startTime": null,
+        "endTime": null,
+        "allDay": true,
+        "note": "",
+        "createdAt": "2026-03-01T00:00:00.000Z",
+        "updatedAt": "2026-03-01T00:00:00.000Z",
+        "deleted": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "title": "치과",
+        "date": "2026-03-02",
+        "endDate": "2026-03-02",
+        "startTime": "14:30",
+        "endTime": "15:30",
+        "allDay": false,
+        "note": "줄\n\"따옴표\" / 😀",
+        "createdAt": "2026-03-01T00:00:00.000Z",
+        "updatedAt": "2026-03-01T00:00:00.000Z",
+        "deleted": false
+      }
+    ],
+    "calendarName": "개인"
+  },
+  "expectedFile": "serialize-expected.json"
+}

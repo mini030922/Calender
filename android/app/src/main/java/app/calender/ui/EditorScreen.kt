@@ -29,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -99,7 +100,8 @@ fun EditorScreen(
     val close = { if (draft != initial) confirmClose = true else onClose() }
     BackHandler(onBack = close)
 
-    Column(Modifier.fillMaxSize().background(palette.bg).systemBarsPadding().imePadding()) {
+    // Surface가 터치를 받아 아래에 깔린 달력이 눌리지 않게 한다.
+    Surface(Modifier.fillMaxSize(), color = palette.bg) { Column(Modifier.systemBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 8.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = close) { Icon(painterResource(R.drawable.ic_close), "닫기", tint = palette.ink) }
             Spacer(Modifier.weight(1f))
@@ -133,7 +135,7 @@ fun EditorScreen(
                 TextButton(onClick = onDelete) { Text("일정 삭제", color = palette.sunday, style = Type.bodyStrong) }
             }
         }
-    }
+    } }
 
     when (picker) {
         Picker.StartDate -> DateDialog(draft.date, { picker = null }) { draft = draft.moveStart(it.atTime(draft.startTime ?: LocalTime.MIDNIGHT)) }

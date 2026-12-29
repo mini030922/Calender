@@ -49,7 +49,9 @@ import androidx.compose.ui.unit.dp
 import app.calender.R
 import app.calender.domain.Event
 import app.calender.domain.EventIndex
+import app.calender.domain.Todo
 import app.calender.domain.long
+import app.calender.domain.on
 import app.calender.domain.relativeDay
 import app.calender.domain.timeOn
 import app.calender.domain.titleOrDefault
@@ -73,7 +75,11 @@ fun CalendarScreen(
     onSelect: (LocalDate) -> Unit,
     onAdd: () -> Unit,
     onOpen: (Event) -> Unit,
+    todos: List<Todo> = emptyList(),
+    onToggleTodo: (Todo) -> Unit = {},
+    onOpenTodo: (Todo) -> Unit = {},
 ) {
+    val todoDays = remember(todos) { todos.filter { !it.done && !it.deleted }.mapNotNullTo(HashSet()) { it.date ?: it.dueDate } }
     val pager = rememberPagerState(initialPage = page(YearMonth.from(selected))) { Pages }
     val current by rememberUpdatedState(selected)
     // 옆으로 넘기면 그 달의 1일(이번 달이면 오늘)을 고르고, 다른 달 날짜를 고르면 그 달로 넘긴다.
@@ -126,10 +132,10 @@ fun CalendarScreen(
             HorizontalPager(pager, Modifier.fillMaxWidth().weight(.58f), beyondViewportPageCount = 1, key = { it }) { p ->
                 val m = month(p)
                 val events = remember(index, m) { index.around(m) }
-                MonthGrid(m, events, today, selected, onSelect, Modifier.fillMaxSize().padding(horizontal = 8.dp))
+                MonthGrid(m, events, today, selected, onSelect, Modifier.fillMaxSize().padding(horizontal = 8.dp), todoDays)
             }
             HorizontalDivider(Modifier.padding(top = 8.dp), color = palette.line)
-            DayList(index, today, selected, is24, onAdd, onOpen, Modifier.weight(.42f))
+            DayList(index, today, selected, is24, onAdd, onOpen, todos, onToggleTodo, onOpenTodo, Modifier.weight(.42f))
         }
     }
 }
@@ -137,9 +143,11 @@ fun CalendarScreen(
 @Composable
 private fun DayList(
     index: EventIndex, today: LocalDate, day: LocalDate, is24: Boolean,
-    onAdd: () -> Unit, onOpen: (Event) -> Unit, modifier: Modifier,
+    onAdd: () -> Unit, onOpen: (Event) -> Unit,
+    todos: List<Todo>, onToggleTodo: (Todo) -> Unit, onOpenTodo: (Todo) -> Unit, modifier: Modifier,
 ) {
     val events = remember(index, day) { index.on(day) }
+    val dayTodos = remember(todos, day) { todos.on(day) }
     LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(top = 16.dp, bottom = 88.dp)) {
         item {
             Row(Modifier.padding(horizontal = Gutter).padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -150,12 +158,13 @@ private fun DayList(
                 }
             }
         }
-        if (events.isEmpty()) item {
+        if (events.isEmpty() && dayTodos.isEmpty()) item {
             Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = "일정 추가", onClick = onAdd).padding(horizontal = Gutter), contentAlignment = Alignment.CenterStart) {
                 Text("일정이 없어요. 눌러서 추가하세요.", color = palette.sub, style = Type.label)
             }
         }
         items(events, key = { it.id }) { EventRow(it, day, is24) { onOpen(it) } }
+        items(dayTodos, key = { "todo-" + it.id }) { t -> TodoRow(t, today, { onToggleTodo(t) }, { onOpenTodo(t) }) }
     }
 }
 

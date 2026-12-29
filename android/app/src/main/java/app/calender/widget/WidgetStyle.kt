@@ -1,6 +1,7 @@
 package app.calender.widget
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -77,11 +78,14 @@ fun widgetOpacity(id: GlanceId): Int {
 fun GlanceModifier.opens(context: Context, day: LocalDate) = clickable(actionStartActivity(MainActivity.intent(context, day)))
 
 @Composable
-fun AddButton(day: LocalDate) {
+fun AddButton(day: LocalDate) = AddButton(MainActivity.intent(LocalContext.current, day, add = true), "일정 추가")
+
+@Composable
+fun AddButton(intent: Intent, label: String) {
     Box(
-        GlanceModifier.size(48.dp).clickable(actionStartActivity(MainActivity.intent(LocalContext.current, day, add = true))),
+        GlanceModifier.size(48.dp).clickable(actionStartActivity(intent)),
         contentAlignment = Alignment.Center,
     ) {
-        Image(ImageProvider(R.drawable.ic_add), "일정 추가", GlanceModifier.size(24.dp), colorFilter = ColorFilter.tint(WidgetColor.accent))
+        Image(ImageProvider(R.drawable.ic_add), label, GlanceModifier.size(24.dp), colorFilter = ColorFilter.tint(WidgetColor.accent))
     }
 }

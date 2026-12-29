@@ -42,19 +42,20 @@ class EventRepository(
 
     private suspend fun write(id: String, build: (EventEntity?, String) -> EventEntity) {
         val old = dao.find(id)
-        dao.put(build(old, nextStamp(old?.updatedAt)))
+        dao.put(build(old, nextStamp(old?.updatedAt, now())))
         onChanged()
-    }
-
-    /** max(현재 시각, 이전 updatedAt + 1ms). 기기 시계가 뒤로 가도 값이 줄지 않는다. */
-    private fun nextStamp(previous: String?): String {
-        val current = now().truncatedTo(ChronoUnit.MILLIS)
-        val floor = previous?.let { Instant.parse(it).plusMillis(1) } ?: current
-        return STAMP.format(maxOf(current, floor))
     }
 
     private companion object {
         val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
-        val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)
     }
+}
+
+private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)
+
+/** max(현재 시각, 이전 updatedAt + 1ms). 기기 시계가 뒤로 가도 값이 줄지 않는다. */
+internal fun nextStamp(previous: String?, now: Instant): String {
+    val current = now.truncatedTo(ChronoUnit.MILLIS)
+    val floor = previous?.let { Instant.parse(it).plusMillis(1) } ?: current
+    return STAMP.format(maxOf(current, floor))
 }

@@ -48,6 +48,35 @@ public class WidgetDrawsTest {
         AppWidgetHostView agenda = bind("app.calender.widget.AgendaWidgetReceiver");
         waitFor(agenda, LocalDate.now().getDayOfMonth() + "일");
         waitFor(agenda, "위젯확인");
+
+        // 1쪽 리마인더가 먼저 나오고, 탭을 누르면 달력으로 바뀐다.
+        insertTodo("할일확인");
+        AppWidgetHostView pages = bind("app.calender.widget.PagesWidgetReceiver");
+        waitFor(pages, "할일확인");
+        inst.runOnMainSync(() -> assertTrue("캘린더 탭", click(pages, "캘린더")));
+        waitFor(pages, month);
+    }
+
+    private void insertTodo(String title) {
+        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(app.getDatabasePath("calendar.db").getPath(), null, SQLiteDatabase.OPEN_READWRITE)) {
+            ContentValues v = new ContentValues();
+            v.put("id", "todo");
+            v.put("title", title);
+            v.put("done", 0);
+            v.put("createdAt", "2026-01-01T00:00:00.000Z");
+            v.put("updatedAt", "2026-01-01T00:00:00.000Z");
+            v.put("deleted", 0);
+            v.put("dirty", 1);
+            db.insertWithOnConflict("todos", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+        }
+    }
+
+    private static boolean click(View v, String label) {
+        if (label.contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())) {
+            for (View p = v; p != null; p = p.getParent() instanceof View ? (View) p.getParent() : null) if (p.hasOnClickListeners()) return p.performClick();
+        }
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) if (click(((ViewGroup) v).getChildAt(i), label)) return true;
+        return false;
     }
 
     private void insertEvent(String title) {

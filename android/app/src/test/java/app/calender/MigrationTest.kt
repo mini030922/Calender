@@ -6,6 +6,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.calender.data.CalendarDb
 import app.calender.data.EventRepository
+import app.calender.data.TodoRepository
+import app.calender.domain.Todo
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -34,7 +36,7 @@ class MigrationTest {
             db.execSQL("INSERT INTO events (id,title,date,endDate,allDay,note,createdAt,updatedAt,deleted,dirty) VALUES ('x','옛 일정','2026-12-30','2026-12-30',1,'','2026-12-29T00:00:00.000Z','2026-12-29T00:00:00.000Z',0,1)")
             db.version = 1
         }
-        val db = Room.databaseBuilder(context, CalendarDb::class.java, "old.db").build()
+        val db = Room.databaseBuilder(context, CalendarDb::class.java, "old.db").addMigrations(*CalendarDb.MIGRATIONS).build()
         val repo = EventRepository(db.events())
         val old = repo.all().first().single()
         assertEquals("옛 일정", old.title)
@@ -42,6 +44,8 @@ class MigrationTest {
         repo.save(old.copy(color = "blue", reminders = listOf(60, 10)))
         assertEquals("blue", repo.all().first().single().color)
         assertEquals(listOf(10, 60), repo.withReminders().single().reminders)
+        TodoRepository(db.todos()).save(Todo("t", "할 일"))
+        assertEquals("할 일", TodoRepository(db.todos()).all().first().single().title)
         db.close()
     }
 }

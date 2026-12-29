@@ -18,30 +18,45 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.calender.domain.Event
 import app.calender.reminder.Reminders
+import app.calender.ui.BottomTabs
 import app.calender.ui.CalendarScreen
 import app.calender.ui.CalendarViewModel
 import app.calender.ui.CalenderTheme
 import app.calender.ui.EditorScreen
+import app.calender.ui.Tab
+import app.calender.ui.TodoEditor
+import app.calender.ui.TodoScreen
+import app.calender.ui.palette
 import app.calender.widget.Widgets
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
     private val model: CalendarViewModel by viewModels {
-        viewModelFactory { initializer { CalendarViewModel(repository) } }
+        viewModelFactory { initializer { CalendarViewModel(repository, todos) } }
     }
 
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -65,20 +80,28 @@ class MainActivity : ComponentActivity() {
                 val today by model.today.collectAsStateWithLifecycle()
                 val selected by model.selected.collectAsStateWithLifecycle()
                 val editing by model.editing.collectAsStateWithLifecycle()
-                val deleted by model.deleted.collectAsStateWithLifecycle()
+                val undo by model.undo.collectAsStateWithLifecycle()
                 val snackbar = remember { SnackbarHostState() }
                 val is24 = DateFormat.is24HourFormat(this)
 
-                CalendarScreen(index, today, selected, is24, snackbar, { model.selected.value = it }, { model.add() }, model::open)
+                val tab by model.tab.collectAsStateWithLifecycle()
+                val todoList by model.todos.collectAsStateWithLifecycle()
+                val editingTodo by model.editingTodo.collectAsStateWithLifecycle()
 
-                // 닫히는 동안에도 내용을 보여 주기 위해 마지막 편집 대상을 기억한다.
-                var last by remember { mutableStateOf(editing) }
-                if (editing != null) last = editing
-                AnimatedVisibility(editing != null, enter = fadeIn() + slideInVertically { it / 12 }, exit = fadeOut() + slideOutVertically { it / 12 }) {
-                    last?.let { e ->
-                        key(e) { EditorScreen(e.event, e.isNew, is24, ::save, { model.delete(e.event) }, model::close) }
+                Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
+                        when (tab) {
+                            Tab.Todos -> TodoScreen(todoList, today, snackbar, { model.addTodo() }, model::toggleTodo, model::openTodo, model::clearDone)
+                            Tab.Calendar -> CalendarScreen(
+                                index, today, selected, is24, snackbar, { model.selected.value = it }, { model.add() }, model::open,
+                                todoList, model::toggleTodo, model::openTodo,
+                            )
+                        }
                     }
+                    BottomTabs(tab, { model.tab.value = it }, Modifier.background(palette.bg).navigationBarsPadding())
                 }
+                Overlay(editing) { e -> EditorScreen(e.event, e.isNew, is24, ::save, { model.delete(e.event) }, model::close) }
+                Overlay(editingTodo) { e -> TodoEditor(e.todo, e.isNew, today, model::saveTodo, { model.deleteTodo(e.todo) }, model::closeTodo) }
                 val notificationsOff by model.notificationsOff.collectAsStateWithLifecycle()
                 LaunchedEffect(notificationsOff) {
                     if (!notificationsOff) return@LaunchedEffect
@@ -88,11 +111,11 @@ class MainActivity : ComponentActivity() {
                         startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
                     }
                 }
-                LaunchedEffect(deleted) {
-                    val event = deleted ?: return@LaunchedEffect
-                    val result = snackbar.showSnackbar("일정을 삭제했어요", "되돌리기", duration = SnackbarDuration.Long)
-                    if (result == SnackbarResult.ActionPerformed) model.restore(event)
-                    model.deleted.value = null
+                LaunchedEffect(undo) {
+                    val current = undo ?: return@LaunchedEffect
+                    val result = snackbar.showSnackbar(current.message, "되돌리기", duration = SnackbarDuration.Long)
+                    if (result == SnackbarResult.ActionPerformed) current.restore()
+                    model.undo.value = null
                 }
             }
         }
@@ -111,8 +134,15 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(intent: Intent) {
         val uri = intent.data?.takeIf { it.scheme == SCHEME } ?: return
-        val day = runCatching { LocalDate.parse(uri.lastPathSegment) }.getOrNull() ?: return
         model.close()
+        model.closeTodo()
+        if (uri.host == "todo") {
+            model.tab.value = Tab.Todos
+            if (uri.lastPathSegment == "add") model.addTodo()
+            return
+        }
+        val day = runCatching { LocalDate.parse(uri.lastPathSegment) }.getOrNull() ?: return
+        model.tab.value = Tab.Calendar
         if (uri.host == "add") model.add(day) else model.selected.value = day
     }
 
@@ -120,8 +150,22 @@ class MainActivity : ComponentActivity() {
         private const val SCHEME = "calender"
 
         /** 위젯에서 쓰는 앱 열기. 주소가 달라야 날짜마다 다른 동작으로 구분된다. */
-        fun intent(context: Context, day: LocalDate, add: Boolean = false): Intent =
-            Intent(Intent.ACTION_VIEW, Uri.parse("$SCHEME://${if (add) "add" else "day"}/$day"), context, MainActivity::class.java)
+        fun intent(context: Context, day: LocalDate, add: Boolean = false): Intent = open(context, "${if (add) "add" else "day"}/$day")
+
+        fun todoIntent(context: Context, add: Boolean = false): Intent = open(context, "todo/${if (add) "add" else "list"}")
+
+        private fun open(context: Context, path: String): Intent =
+            Intent(Intent.ACTION_VIEW, Uri.parse("$SCHEME://$path"), context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    }
+}
+
+/** 닫히는 동안에도 내용을 보여 주기 위해 마지막 대상을 기억한다. */
+@Composable
+private fun <T : Any> Overlay(target: T?, content: @Composable (T) -> Unit) {
+    var last by remember { mutableStateOf(target) }
+    if (target != null) last = target
+    AnimatedVisibility(target != null, enter = fadeIn() + slideInVertically { it / 12 }, exit = fadeOut() + slideOutVertically { it / 12 }) {
+        last?.let { key(it) { content(it) } }
     }
 }

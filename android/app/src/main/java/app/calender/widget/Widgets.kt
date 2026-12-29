@@ -2,10 +2,14 @@ package app.calender.widget
 
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import app.calender.reminder.Reminders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,12 +36,29 @@ object Widgets {
     }
 
     fun forget(context: Context, widgetIds: IntArray) =
-        prefs(context).edit().apply { widgetIds.forEach { remove("opacity_$it") } }.apply()
+        prefs(context).edit().apply { widgetIds.forEach { remove("opacity_$it"); remove("page_$it") } }.apply()
 
     suspend fun refresh(context: Context) {
         today.value = LocalDate.now()
-        AgendaWidget().updateAll(context)
-        MonthWidget().updateAll(context)
+        update(context, AgendaWidget(), AgendaWidgetReceiver::class.java)
+        update(context, MonthWidget(), MonthWidgetReceiver::class.java)
+        update(context, PagesWidget(), PagesWidgetReceiver::class.java)
+    }
+
+    /**
+     * 홈 화면에 붙은 위젯을 시스템에 등록된 종류로 찾는다. Glance의 updateAll은 저장해 둔 클래스 이름으로 찾는데,
+     * 최적화된 앱은 업데이트마다 그 이름이 달라져 다른 위젯의 내용이 그려질 수 있다.
+     */
+    private suspend fun update(context: Context, widget: GlanceAppWidget, receiver: Class<out GlanceAppWidgetReceiver>) {
+        val glance = GlanceAppWidgetManager(context)
+        AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, receiver)).forEach { widget.update(context, glance.getGlanceIdBy(it)) }
+    }
+
+    fun page(context: Context, widgetId: Int): Int = prefs(context).getInt("page_$widgetId", 0)
+
+    fun setPage(context: Context, widgetId: Int, page: Int) {
+        prefs(context).edit().putInt("page_$widgetId", page).apply()
+        settings.value++
     }
 
     /** 다음 자정에 한 번 갱신한다. 정밀 알람 권한이 필요 없는 방식이라 몇 분 늦을 수 있다. */

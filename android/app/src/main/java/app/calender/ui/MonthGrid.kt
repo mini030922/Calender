@@ -1,6 +1,7 @@
 package app.calender.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -82,6 +83,7 @@ fun MonthGrid(
     selected: LocalDate,
     onSelect: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    todoDays: Set<LocalDate> = emptySet(),
 ) = GridFontScale {
     val numberArea = 28.dp * gridScale
     val laneHeight = 16.dp * gridScale
@@ -103,6 +105,7 @@ fun MonthGrid(
                                 isToday = day == today, isSelected = day == selected,
                                 hidden = hiddenOn(segments[i], col, lanes),
                                 hiddenTop = numberArea + laneHeight * lanes,
+                                hasTodo = day in todoDays,
                                 count = { events.on(day).size },
                                 onClick = { onSelect(day) },
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -121,7 +124,7 @@ fun MonthGrid(
 @Composable
 private fun DayCell(
     day: LocalDate, col: Int, inMonth: Boolean, isToday: Boolean, isSelected: Boolean,
-    hidden: Int, hiddenTop: Dp, count: () -> Int, onClick: () -> Unit, modifier: Modifier,
+    hasTodo: Boolean, hidden: Int, hiddenTop: Dp, count: () -> Int, onClick: () -> Unit, modifier: Modifier,
 ) {
     val p = palette
     val shape = RoundedCornerShape(10.dp)
@@ -134,7 +137,7 @@ private fun DayCell(
             .semantics {
                 val n = count()
                 contentDescription = "${day.short()} ${day.dayOfWeek.long()}" +
-                    (if (isToday) ", 오늘" else "") + if (n > 0) ", 일정 ${n}개" else ""
+                    (if (isToday) ", 오늘" else "") + (if (n > 0) ", 일정 ${n}개" else "") + if (hasTodo) ", 할 일 있음" else ""
             },
     ) {
         Box(Modifier.align(Alignment.TopCenter).padding(top = 2.dp).size(24.dp * gridScale), contentAlignment = Alignment.Center) {
@@ -146,6 +149,8 @@ private fun DayCell(
                 style = Type.day,
             )
         }
+        // 끝내지 않은 할 일이 있는 날
+        if (hasTodo) Box(Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 5.dp).size(6.dp).border(1.5.dp, EventColor.ORANGE.shade.dot, CircleShape))
         if (hidden > 0) {
             Text(
                 "+$hidden",
@@ -174,12 +179,16 @@ private fun EventBar(s: Segment, weekStart: LocalDate, month: YearMonth, cell: D
             .background(if (filled) shade.soft else Color.Transparent)
             .padding(horizontal = if (filled) 4.dp else 1.dp)
             .clearAndSetSemantics {},
-        contentAlignment = if (s.event.isMultiDay) Alignment.CenterStart else Alignment.Center,
+        contentAlignment = Alignment.CenterStart,
     ) {
+        // 시간이 있는 일정은 왼쪽 색 라벨로, 종일과 여러 날 일정은 채운 막대로 구분한다.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (!filled) Box(Modifier.padding(end = 3.dp).width(2.5.dp).height(laneHeight * .65f).background(shade.dot, CircleShape))
         Text(
             s.event.titleOrDefault(),
             color = if (filled || color != EventColor.DEFAULT) shade.text else p.ink,
             style = Type.chip, maxLines = 1, overflow = TextOverflow.Clip,
         )
+        }
     }
 }

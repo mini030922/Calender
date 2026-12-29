@@ -1,11 +1,12 @@
 package app.calender.data
 
-import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -26,7 +27,24 @@ interface EventDao {
     suspend fun put(event: EventEntity)
 }
 
-@Database(entities = [EventEntity::class], version = 2, autoMigrations = [AutoMigration(from = 1, to = 2)])
+@Database(entities = [EventEntity::class, TodoEntity::class], version = 3)
 abstract class CalendarDb : RoomDatabase() {
     abstract fun events(): EventDao
+    abstract fun todos(): TodoDao
+
+    companion object {
+        /** 버전이 올라도 기존 일정을 그대로 둔 채 구조만 바꾼다. */
+        val MIGRATIONS = arrayOf(
+            migration(1, "ALTER TABLE events ADD COLUMN color TEXT", "ALTER TABLE events ADD COLUMN reminders TEXT"),
+            migration(
+                2,
+                "CREATE TABLE IF NOT EXISTS todos (id TEXT NOT NULL, title TEXT NOT NULL, date TEXT, dueDate TEXT, done INTEGER NOT NULL, " +
+                    "doneAt TEXT, createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL, deleted INTEGER NOT NULL, extra_json TEXT, dirty INTEGER NOT NULL, PRIMARY KEY(id))",
+            ),
+        )
+
+        private fun migration(from: Int, vararg statements: String) = object : Migration(from, from + 1) {
+            override fun migrate(db: SupportSQLiteDatabase) = statements.forEach(db::execSQL)
+        }
+    }
 }

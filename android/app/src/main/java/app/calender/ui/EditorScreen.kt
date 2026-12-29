@@ -181,7 +181,7 @@ private fun WhenRow(label: String, date: LocalDate, time: LocalTime?, is24: Bool
 }
 
 @Composable
-private fun ValueChip(text: String, valid: Boolean, onClick: () -> Unit) {
+internal fun ValueChip(text: String, valid: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp).clip(RoundedCornerShape(10.dp)).background(palette.surface)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
@@ -190,7 +190,7 @@ private fun ValueChip(text: String, valid: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PlainField(
+internal fun PlainField(
     value: String, onChange: (String) -> Unit, hint: String, style: TextStyle, modifier: Modifier = Modifier,
     singleLine: Boolean = true, minHeight: Dp = 0.dp,
 ) {
@@ -206,7 +206,7 @@ private fun PlainField(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateDialog(initial: LocalDate, onClose: () -> Unit, onPick: (LocalDate) -> Unit) {
+internal fun DateDialog(initial: LocalDate, onClose: () -> Unit, onPick: (LocalDate) -> Unit) {
     val state = rememberDatePickerState(initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
     DatePickerDialog(
         onDismissRequest = onClose,

@@ -58,6 +58,21 @@
 - 일정을 고칠 때 `updatedAt`은 `max(현재 시각, 이전 updatedAt + 1ms)`입니다. 기기 시계가 뒤로 가도 값이 줄지 않습니다.
 - 모르는 필드는 일정과 파일 최상위 모두 그대로 보존합니다.
 
+### 2.1 리마인더 (`data/todos.json`)
+
+체크하는 할 일은 월 파일이 아니라 `{"schemaVersion": 1, "todos": [...]}` 파일 하나에 둡니다.
+
+| 필드 | 형식 | 규칙 |
+|---|---|---|
+| `id`, `title`, `createdAt`, `updatedAt`, `deleted` | 일정과 같음 | |
+| `date` | `YYYY-MM-DD` 또는 `null` | 있으면 그날의 할 일, `null`이면 공용 |
+| `dueDate` | `YYYY-MM-DD` 또는 `null` | 공용의 종료 날짜. `date`가 있으면 항상 `null` |
+| `done`, `doneAt` | 참/거짓, UTC 시각 또는 `null` | 완료 여부와 완료한 시각 |
+
+- 병합은 일정과 같은 필드별 규칙입니다. `date`와 `dueDate`가 한 묶음, `done`과 `doneAt`이 한 묶음입니다.
+- 오늘 목록에는 공용 전부, 오늘 날짜의 할 일, 지난 날짜의 끝내지 않은 할 일이 나옵니다. 종료 날짜가 지난 공용은 끝냈을 때만 숨깁니다.
+- 끝내지 않은 것이 위, 끝낸 것이 맨 아래입니다. 끝내도 지우지 않습니다.
+
 ## 3. 직렬화
 
 UTF-8(BOM 없음), 들여쓰기 2칸, 줄바꿈 LF, 파일 끝 줄바꿈 1개. 한글과 `/`는 이스케이프하지 않습니다. 필드 순서는 `id`, `title`, `date`, `endDate`, `startTime`, `endTime`, `allDay`, `note`, `createdAt`, `updatedAt`, `deleted`, `movedTo`이고, 모르는 필드는 그 뒤에 이름순으로 둡니다. 일정은 `date`, `startTime`(`null` 먼저), `id` 순으로 정렬합니다.

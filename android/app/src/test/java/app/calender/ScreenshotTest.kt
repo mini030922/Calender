@@ -6,6 +6,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
@@ -19,6 +20,12 @@ import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
 import app.calender.domain.Event
 import app.calender.domain.EventIndex
+import app.calender.domain.Todo
+import app.calender.ui.BottomTabs
+import app.calender.ui.Tab
+import app.calender.ui.TodoEditor
+import app.calender.ui.TodoScreen
+import app.calender.widget.PagesContent
 import app.calender.ui.CalendarScreen
 import app.calender.ui.CalenderTheme
 import app.calender.ui.EditorScreen
@@ -81,6 +88,32 @@ class ScreenshotTest {
     @Test fun editorColor() = shot("editor_color") { EditorScreen(events.first { it.title == "포트폴리오 정리" }, false, false, {}, {}, {}) }
     @Test fun monthPicker() = shot("month_picker") { Backdrop { MonthPicker(YearMonth.of(2026, 10), today) {} } }
     @Test @Config(qualifiers = "+night") fun monthPickerDark() = shot("month_picker_dark") { Backdrop { MonthPicker(YearMonth.of(2026, 10), today) {} } }
+    private val todos = listOf(
+        Todo("1", "과제 제출", today), Todo("2", "약 먹기", today, done = true), Todo("3", "장보기: 우유, 계란"), Todo("4", "포트폴리오 마감", dueDate = d(1, 5)),
+        Todo("5", "도서관 책 반납", d(12, 28)), Todo("6", "자격증 접수", done = true), Todo("7", "병원 예약 확인", d(12, 31)), Todo("8", "여행 짐 싸기", d(12, 30)),
+    )
+
+    @Composable
+    private fun Todos(list: List<Todo> = todos) = Column {
+        Box(Modifier.weight(1f)) { TodoScreen(list, today, SnackbarHostState(), {}, {}, {}, {}) }
+        BottomTabs(Tab.Todos, {})
+    }
+
+    @Test fun todos() = shot("todos") { Todos() }
+    @Test @Config(qualifiers = "+night") fun todosDark() = shot("todos_dark") { Todos() }
+    @Test fun todosEmpty() = shot("todos_empty") { Todos(emptyList()) }
+    @Test fun todoEditorShared() = shot("todo_editor_shared") { TodoEditor(todos[3], false, today, {}, {}, {}) }
+    @Test fun todoEditorDated() = shot("todo_editor_dated") { TodoEditor(todos[0], false, today, {}, {}, {}) }
+    @Test fun mainWithTodos() = shot("main_with_todos") {
+        Column {
+            Box(Modifier.weight(1f)) { CalendarScreen(EventIndex(events), today, today, false, SnackbarHostState(), {}, {}, {}, todos) }
+            BottomTabs(Tab.Calendar, {})
+        }
+    }
+    @Test fun widgetPagesTodo() = widget("widget_pages_todo", 360, 380) { PagesContent(0, today, todos, events, scrolls = false) }
+    @Test @Config(qualifiers = "+night") fun widgetPagesTodoDark() = widget("widget_pages_todo_dark", 360, 380) { PagesContent(0, today, todos, events, scrolls = false) }
+    @Test fun widgetPagesMonth() = widget("widget_pages_month", 360, 380) { PagesContent(1, today, todos, events, scrolls = false) }
+
     @Test fun widgetSettings() = shot("widget_settings") { Backdrop(0.dp) { WidgetSettings(60, {}, {}) } }
 
     @Composable

@@ -26,6 +26,7 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxHeight
+import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
@@ -54,19 +55,19 @@ import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.YearMonth
 
+fun monthEvents(context: Context, today: LocalDate): Flow<List<Event>> {
+    val weeks = weeksOf(YearMonth.from(today))
+    return context.repository.between(weeks.first(), weeks.last().plusDays(6))
+}
+
 class MonthWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
-    private fun load(context: Context, today: LocalDate): Flow<List<Event>> {
-        val weeks = weeksOf(YearMonth.from(today))
-        return context.repository.between(weeks.first(), weeks.last().plusDays(6))
-    }
-
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val initial = load(context, Widgets.today.value).first()
+        val initial = monthEvents(context, Widgets.today.value).first()
         provideContent {
             val today by Widgets.today.collectAsState()
-            val events by remember(today) { load(context, today) }.collectAsState(initial)
+            val events by remember(today) { monthEvents(context, today) }.collectAsState(initial)
             MonthContent(today, events, widgetOpacity(id))
         }
     }
@@ -93,14 +94,17 @@ private val Side = 8.dp
 private val LaneHeight = 14.dp
 
 @Composable
-fun MonthContent(today: LocalDate, events: List<Event>, opacity: Int = 100) {
+fun MonthContent(today: LocalDate, events: List<Event>, opacity: Int = 100) = Box(GlanceModifier.widgetSurface(opacity)) { MonthBody(today, events) }
+
+@Composable
+fun MonthBody(today: LocalDate, events: List<Event>) {
     val context = LocalContext.current
     val month = YearMonth.from(today)
     val weeks = weeksOf(month)
     val size = LocalSize.current
     val rowHeight = (size.height - Header - Weekdays - Bottom) / weeks.size
     val maxLanes = if (size.width >= 280.dp) ((rowHeight - 23.dp) / LaneHeight).toInt().coerceIn(0, 3) else 0
-    Column(GlanceModifier.widgetSurface(opacity)) {
+    Column(GlanceModifier.fillMaxSize()) {
         Row(
             GlanceModifier.fillMaxWidth().height(Header).padding(start = 18.dp, end = 6.dp).opens(context, today),
             verticalAlignment = Alignment.CenterVertically,
@@ -191,9 +195,15 @@ private fun Title(event: Event, inMonth: Boolean, modifier: GlanceModifier) {
         val box = GlanceModifier.fillMaxWidth().fillMaxHeight().padding(horizontal = if (filled) 4.dp else 1.dp)
         Box(
             if (filled) box.background(eventColor(event.color) { it.soft }).cornerRadius(3.dp) else box,
-            contentAlignment = if (event.isMultiDay) Alignment.CenterStart else Alignment.Center,
+            contentAlignment = Alignment.CenterStart,
         ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!filled) {
+                Box(GlanceModifier.width(2.dp).height(9.dp).background(eventColor(event.color) { it.dot }).cornerRadius(1.dp)) {}
+                Spacer(GlanceModifier.width(2.dp))
+            }
             Text(event.titleOrDefault(), style = text(9.sp, if (!inMonth) WidgetColor.faint else if (filled || EventColor.of(event.color) != EventColor.DEFAULT) eventColor(event.color) { it.text } else WidgetColor.ink), maxLines = 1)
+            }
         }
     }
 }

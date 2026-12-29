@@ -83,6 +83,7 @@ public sealed partial class MainWindow : Window
     {
         var p = Palette.For(root.ActualTheme);
         var (events, todos) = (store.Events(), store.Todos());
+        (month.Parent as Panel)?.Children.Remove(month);
         root.Children.Clear(); root.ColumnDefinitions.Clear();
         root.Background = Ui.Brush(p.Bg);
         root.ColumnDefinitions.Add(new() { Width = Ui.Star });

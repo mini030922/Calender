@@ -36,6 +36,7 @@ jobs:
           if (Test-Path shots/error.txt) { Get-Content shots/error.txt | ForEach-Object { "SMOKE $_" } }
           Get-ChildItem shots -ErrorAction SilentlyContinue | ForEach-Object { "SMOKE $($_.Name) $($_.Length)" }
           "SMOKE 앱 크기 $([math]::Round((Get-ChildItem out/Calender -Recurse | Measure-Object Length -Sum).Sum / 1MB)) MB"
+          Get-ChildItem out/Calender -Recurse -File | Sort-Object Length -Descending | Select-Object -First 14 | ForEach-Object { "SMOKE 큰 파일 $($_.Name) $([math]::Round($_.Length/1MB,1))" }
           Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='.NET Runtime','Application Error'} -MaxEvents 3 -ErrorAction SilentlyContinue | ForEach-Object { "SMOKE $($_.Message)" }
           if ($p.ExitCode -ne 0) { exit 1 }
       - uses: actions/upload-artifact@v4

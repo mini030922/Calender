@@ -40,7 +40,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.calender.R
 import app.calender.domain.Event
 import app.calender.domain.EventIndex
@@ -151,7 +150,7 @@ private fun EventRow(event: Event, day: LocalDate, is24: Boolean, onClick: () ->
         Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 56.dp).padding(horizontal = Gutter, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(Modifier.width(with(LocalDensity.current) { 80.sp.toDp() })) {
+        Column(Modifier.width(80.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))) {
             Text(first, color = palette.ink, style = Type.labelStrong.copy(lineHeight = Type.body.lineHeight), maxLines = 1)
             if (second != null) Text(second, color = palette.sub, style = Type.day, maxLines = 1)
         }

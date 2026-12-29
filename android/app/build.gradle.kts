@@ -16,6 +16,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -32,7 +33,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         // 정식 빌드와 같은 최적화를 거치는 시험용 APK
         create("preview") {
@@ -42,6 +43,9 @@ android {
             matchingFallbacks += "release"
         }
     }
+
+    // 가상 폰 테스트는 -PtestBuildType=preview로 최적화된 앱을 검사한다.
+    testBuildType = providers.gradleProperty("testBuildType").getOrElse("debug")
 
     buildFeatures { compose = true }
     compileOptions {
@@ -81,4 +85,6 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
 }

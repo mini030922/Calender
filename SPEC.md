@@ -25,7 +25,7 @@ Calender/                 앱 코드 (공개, github.com/mini030922/Calender)
     test.yml              병합 규칙 테스트
     build.yml             APK와 Windows 빌드 (앱 코드와 함께 추가)
 
-calendar-data/            일정 데이터 (반드시 private)
+Calender_data/            일정 데이터 (반드시 private)
   README.md               빈 저장소에는 Git API로 쓸 수 없어 처음에 하나 만들어 둠
   data/
     2026-12.json          월별 일정 파일
@@ -81,11 +81,11 @@ Android는 Room, Windows는 SQLite를 쓰고 테이블 구성은 같습니다.
 
 ## 6. 인증
 
-- Fine-grained PAT를 사용합니다. `calendar-data` 하나만 선택하고, 권한은 Contents: Read and write만 줍니다.
+- Fine-grained PAT를 사용합니다. `Calender_data` 하나만 선택하고, 권한은 Contents: Read and write만 줍니다.
 - 토큰은 사용자가 앱 설정에서 한 번 입력합니다.
 - 저장 위치: Android는 Keystore 기반 암호화 저장소, Windows는 Credential Manager(PasswordVault)입니다.
 - 토큰을 로그나 화면에 출력하지 않습니다.
-- `calendar-data`는 반드시 private입니다.
+- `Calender_data`는 반드시 private입니다.
 - 토큰이 만료되거나 취소되면(401) 동기화를 멈추고 새 토큰을 입력하라고 알립니다. 로컬 사용은 계속할 수 있습니다.
 
 ## 7. 화면 (MVP)
@@ -165,7 +165,7 @@ v2 이후로 미룹니다: 주간/일간 보기, 반복 일정, 알림.
 
 | 번호 | 항목 | 권장안 |
 |---|---|---|
-| 1 | 저장소 | **확정** (2026-12-29). 코드는 기존 `Calender`, 일정은 새로 만들 `calendar-data`(private) |
+| 1 | 저장소 | **확정** (2026-12-29). 코드는 기존 `Calender`, 일정은 `Calender_data`(private) |
 | 2 | 파일 구조 | **확정** (2026-12-29). 월별 파일, 기준 달 앞뒤 6개월 동기화 |
 | 3 | 최소 지원 버전 | Android 8.0 (API 26) 이상, Windows 10 1809 이상 |
 | 4 | 충돌 해결 | **확정** (2026-12-29). 기준 사본과 비교하는 필드별 병합 |
@@ -183,7 +183,7 @@ v2 이후로 미룹니다: 주간/일간 보기, 반복 일정, 알림.
 
 1. 이 명세 확정 (완료)
 2. `shared/` 스키마 문서와 테스트 벡터 작성 (완료)
-3. 저장소 2개 생성과 연결 후 CI 골격 생성
+3. 저장소 2개 생성과 연결 (완료), CI 골격 생성 (규칙 테스트 완료, 앱 빌드는 앱 코드와 함께)
 4. 안드로이드 MVP (로컬 저장, 화면, 위젯)
 5. Windows MVP (로컬 저장, 화면, 트레이 상주, 위젯)
 6. 동기화 연결, 동기화 후 위젯 갱신, 양쪽 테스트
@@ -210,7 +210,7 @@ v2 이후로 미룹니다: 주간/일간 보기, 반복 일정, 알림.
 
 ## 변경 기록
 
-- v0.5 (2026-12-29): 코드 저장소 공개 확정, 기존 `Calender` 저장소 사용
+- v0.5 (2026-12-29): 코드 저장소 공개 확정, 기존 `Calender` 저장소 사용, 일정 저장소 이름 `Calender_data`
 - v0.4 (2026-12-29): 월별 파일과 ±6개월 동기화, 필드별 병합, 저장소 분리, 앱 안 업데이트, 네이티브 구성 유지 확정
 - v0.3 (2026-12-29): `endDate` 추가, 연도 이동 병합 규칙, 확장 원칙, 재검토 항목 10~14번
 - v0.2 (2026-12-29): Android와 Windows 위젯을 MVP에 포함

@@ -4,7 +4,7 @@
 
 ## 1. 파일
 
-`calendar-data` 저장소의 `data/YYYY-MM.json`. 한 달에 파일 하나입니다.
+`Calender_data` 저장소의 `data/YYYY-MM.json`. 한 달에 파일 하나입니다.
 
 ```json
 {

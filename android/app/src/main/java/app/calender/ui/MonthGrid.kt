@@ -84,6 +84,7 @@ fun MonthGrid(
     onSelect: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     todoDays: Set<LocalDate> = emptySet(),
+    endDays: Set<LocalDate> = emptySet(),
 ) = GridFontScale {
     val numberArea = 28.dp * gridScale
     val laneHeight = 16.dp * gridScale
@@ -105,7 +106,7 @@ fun MonthGrid(
                                 isToday = day == today, isSelected = day == selected,
                                 hidden = hiddenOn(segments[i], col, lanes),
                                 hiddenTop = numberArea + laneHeight * lanes,
-                                hasTodo = day in todoDays,
+                                hasTodo = day in todoDays, hasEnd = day in endDays,
                                 count = { events.on(day).size },
                                 onClick = { onSelect(day) },
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -124,7 +125,7 @@ fun MonthGrid(
 @Composable
 private fun DayCell(
     day: LocalDate, col: Int, inMonth: Boolean, isToday: Boolean, isSelected: Boolean,
-    hasTodo: Boolean, hidden: Int, hiddenTop: Dp, count: () -> Int, onClick: () -> Unit, modifier: Modifier,
+    hasTodo: Boolean, hasEnd: Boolean, hidden: Int, hiddenTop: Dp, count: () -> Int, onClick: () -> Unit, modifier: Modifier,
 ) {
     val p = palette
     val shape = RoundedCornerShape(10.dp)
@@ -137,7 +138,7 @@ private fun DayCell(
             .semantics {
                 val n = count()
                 contentDescription = "${day.short()} ${day.dayOfWeek.long()}" +
-                    (if (isToday) ", 오늘" else "") + (if (n > 0) ", 일정 ${n}개" else "") + if (hasTodo) ", 할 일 있음" else ""
+                    (if (isToday) ", 오늘" else "") + (if (n > 0) ", 일정 ${n}개" else "") + if (hasEnd) ", 끝나는 리마인더 있음" else if (hasTodo) ", 할 일 있음" else ""
             },
     ) {
         Box(Modifier.align(Alignment.TopCenter).padding(top = 2.dp).size(24.dp * gridScale), contentAlignment = Alignment.Center) {
@@ -150,7 +151,7 @@ private fun DayCell(
             )
         }
         // 끝내지 않은 할 일이 있는 날
-        if (hasTodo) Box(Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 5.dp).size(6.dp).border(1.5.dp, EventColor.ORANGE.shade.dot, CircleShape))
+        if (hasTodo) Box(Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 5.dp).size(6.dp).border(1.5.dp, (if (hasEnd) EventColor.RED else EventColor.ORANGE).shade.dot, CircleShape))
         if (hidden > 0) {
             Text(
                 "+$hidden",

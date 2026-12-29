@@ -43,7 +43,10 @@ public sealed record Todo(string Id, string Title, DateOnly? Date = null, DateOn
     public bool Shared => Date is null;
     public string Name => string.IsNullOrWhiteSpace(Title) ? "제목 없음" : Title;
     public bool Overdue(DateOnly today) => !Done && (Date ?? DueDate) < today;
-    public string Label(DateOnly today) => Date is { } d ? Text.Relative(d, today) ?? Text.Short(d) : "공용" + (DueDate is { } due ? $" ~{Text.Short(due)}" : "");
+    /// <summary>끝내지 않은 공용이 그날 끝나는지. 화면에서 빨간색으로 알린다.</summary>
+    public bool EndsOn(DateOnly day) => !Done && Shared && DueDate == day;
+    /// <summary>day는 지금 보고 있는 날짜.</summary>
+    public string Label(DateOnly today, DateOnly? day = null) => EndsOn(day ?? today) ? ((day ?? today) == today ? "오늘 종료" : "이날 종료") : Date is { } d ? Text.Relative(d, today) ?? Text.Short(d) : "공용" + (DueDate is { } due ? $" ~{Text.Short(due)}" : "");
 
     public static Todo From(Rec r) => new(r.Id, r.Str("title") ?? "", Day(r.Str("date")), Day(r.Str("dueDate")), r.Flag("done"), r.Deleted) { CreatedAt = r.Str("createdAt") ?? "" };
     private static DateOnly? Day(string? s) => s is null ? null : Text.Day(s);

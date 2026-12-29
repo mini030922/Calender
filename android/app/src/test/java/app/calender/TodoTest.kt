@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.calender.data.CalendarDb
 import app.calender.data.TodoRepository
 import app.calender.domain.Todo
+import app.calender.domain.endsOn
 import app.calender.domain.forToday
 import app.calender.domain.label
 import app.calender.domain.on
@@ -33,6 +34,9 @@ class TodoTest {
         assertEquals(listOf("future"), all.upcoming(today).map { it.id })
         assertEquals(listOf("due"), all.on(today.plusDays(3)).map { it.id })
         assertEquals("공용 ~1월 2일", all[2].label(today))
+        assertEquals("이날 종료", all[2].label(today, today.plusDays(3)))
+        assertEquals("오늘 종료", all[2].label(today.plusDays(3)))
+        assertEquals(false, all[2].copy(done = true).endsOn(today.plusDays(3)))
         assertEquals("오늘", all[3].label(today))
     }
 

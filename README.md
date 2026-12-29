@@ -1,6 +1,6 @@
 # Calender
 
-Windows와 Android에서 함께 쓰는 캘린더와 리마인더 앱입니다. Android 앱은 시험판이 동작하고, Windows 앱은 첫 시험판을 확인하는 중입니다.
+Windows와 Android에서 함께 쓰는 캘린더와 리마인더 앱입니다. 두 앱 모두 시험판이 동작합니다.
 
 - [SPEC.md](SPEC.md): 전체 명세
 - [shared/schema.md](shared/schema.md): 데이터 형식과 병합 규칙

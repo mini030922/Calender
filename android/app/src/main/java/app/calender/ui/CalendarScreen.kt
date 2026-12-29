@@ -81,6 +81,7 @@ fun CalendarScreen(
     settings: @Composable () -> Unit = {},
 ) {
     val todoDays = remember(todos) { todos.filter { !it.done && !it.deleted }.mapNotNullTo(HashSet()) { it.date ?: it.dueDate } }
+    val endDays = remember(todos) { todos.filter { !it.done && !it.deleted && it.shared }.mapNotNullTo(HashSet()) { it.dueDate } }
     val pager = rememberPagerState(initialPage = page(YearMonth.from(selected))) { Pages }
     val current by rememberUpdatedState(selected)
     // 옆으로 넘기면 그 달의 1일(이번 달이면 오늘)을 고르고, 다른 달 날짜를 고르면 그 달로 넘긴다.
@@ -134,7 +135,7 @@ fun CalendarScreen(
             HorizontalPager(pager, Modifier.fillMaxWidth().weight(.58f), beyondViewportPageCount = 1, key = { it }) { p ->
                 val m = month(p)
                 val events = remember(index, m) { index.around(m) }
-                MonthGrid(m, events, today, selected, onSelect, Modifier.fillMaxSize().padding(horizontal = 8.dp), todoDays)
+                MonthGrid(m, events, today, selected, onSelect, Modifier.fillMaxSize().padding(horizontal = 8.dp), todoDays, endDays)
             }
             HorizontalDivider(Modifier.padding(top = 8.dp), color = palette.line)
             DayList(index, today, selected, is24, onAdd, onOpen, todos, onToggleTodo, onOpenTodo, Modifier.weight(.42f))
@@ -166,7 +167,7 @@ private fun DayList(
             }
         }
         items(events, key = { it.id }) { EventRow(it, day, is24) { onOpen(it) } }
-        items(dayTodos, key = { "todo-" + it.id }) { t -> TodoRow(t, today, { onToggleTodo(t) }, { onOpenTodo(t) }) }
+        items(dayTodos, key = { "todo-" + it.id }) { t -> TodoRow(t, today, { onToggleTodo(t) }, { onOpenTodo(t) }, day = day) }
     }
 }
 

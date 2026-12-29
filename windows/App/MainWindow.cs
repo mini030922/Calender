@@ -174,7 +174,7 @@ public sealed partial class MainWindow : Window
         new Border { Height = 20 }.In(list);
         var isToday = selected == today;
         Lists.Section("리마인더", p, "리마인더 추가", () => Edit(new Todo(Guid.NewGuid().ToString(), "", isToday ? null : selected), true)).In(list);
-        void Tasks(List<Todo> items) { foreach (var t in items) Lists.Task(t, today, p, () => store.Toggle(t.Id), () => Edit(t, false)).In(list); }
+        void Tasks(List<Todo> items) { foreach (var t in items) Lists.Task(t, today, selected, p, () => store.Toggle(t.Id), () => Edit(t, false)).In(list); }
         var now = isToday ? todos.ForToday(today) : todos.On(selected);
         if (now.Count == 0) Lists.Empty("할 일이 없어요", p).In(list);
         Tasks(now);

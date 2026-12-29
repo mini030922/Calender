@@ -141,7 +141,7 @@ public sealed partial class WidgetWindow : Window
         Lists.Section("리마인더", p, "리마인더 추가", () => Main(m => m.Edit(new Todo(Guid.NewGuid().ToString(), ""), true))).In(list);
         var tasks = todos.ForToday(today);
         if (tasks.Count == 0) Lists.Empty("할 일이 없어요", p).In(list);
-        foreach (var t in tasks) Lists.Task(t, today, p, () => store.Toggle(t.Id), () => Main(m => m.Edit(t, false))).In(list);
+        foreach (var t in tasks) Lists.Task(t, today, today, p, () => store.Toggle(t.Id), () => Main(m => m.Edit(t, false))).In(list);
         return new() { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     }
 

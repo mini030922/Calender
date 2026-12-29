@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.calender.R
 import app.calender.domain.Todo
+import app.calender.domain.endsOn
 import app.calender.domain.forToday
 import app.calender.domain.label
 import app.calender.domain.long
@@ -122,7 +123,7 @@ fun TodoScreen(
 }
 
 @Composable
-fun TodoRow(todo: Todo, today: LocalDate, onToggle: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun TodoRow(todo: Todo, today: LocalDate, onToggle: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier, day: LocalDate = today) {
     val p = palette
     Row(
         modifier.fillMaxWidth().clickable(onClickLabel = "고치기", onClick = onOpen).heightIn(min = 52.dp).padding(start = 8.dp, end = 20.dp),
@@ -146,16 +147,17 @@ fun TodoRow(todo: Todo, today: LocalDate, onToggle: () -> Unit, onOpen: () -> Un
             style = Type.bodyStrong.copy(textDecoration = if (todo.done) TextDecoration.LineThrough else null),
             maxLines = 3, overflow = TextOverflow.Ellipsis,
         )
-        TodoLabel(todo, today)
+        TodoLabel(todo, today, day)
     }
 }
 
 @Composable
-private fun TodoLabel(todo: Todo, today: LocalDate) {
-    val shade = todo.labelColor.shade
-    val late = todo.overdue(today)
+private fun TodoLabel(todo: Todo, today: LocalDate, day: LocalDate) {
+    val ends = todo.endsOn(day)
+    val shade = (if (ends) EventColor.RED else todo.labelColor).shade
+    val late = !ends && todo.overdue(today)
     Text(
-        todo.label(today) + if (late) " 지남" else "",
+        todo.label(today, day) + if (late) " 지남" else "",
         Modifier.padding(start = 12.dp).alpha(if (todo.done) .5f else 1f).background(shade.soft, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
         color = if (late) palette.sunday else shade.text, style = Type.day, maxLines = 1,
     )

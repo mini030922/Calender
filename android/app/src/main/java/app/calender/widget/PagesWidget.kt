@@ -55,6 +55,7 @@ import app.calender.MainActivity
 import app.calender.R
 import app.calender.domain.Event
 import app.calender.domain.Todo
+import app.calender.domain.endsOn
 import app.calender.domain.forToday
 import app.calender.domain.label
 import app.calender.domain.long
@@ -63,6 +64,7 @@ import app.calender.domain.overdue
 import app.calender.domain.timeOn
 import app.calender.domain.titleOrDefault
 import app.calender.todos
+import app.calender.ui.EventColor
 import app.calender.ui.labelColor
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
@@ -234,7 +236,7 @@ private fun TodoLine(todo: Todo, today: LocalDate, open: Action) {
                 maxLines = 1,
             )
             Spacer(GlanceModifier.width(8.dp))
-            val key = todo.labelColor.key
+            val key = if (todo.endsOn(today)) EventColor.RED.key else todo.labelColor.key
             Box(GlanceModifier.background(eventColor(key) { if (todo.done) it.soft.copy(alpha = .5f) else it.soft }).cornerRadius(6.dp).padding(horizontal = 7.dp, vertical = 2.dp)) {
                 Text(
                     todo.label(today),

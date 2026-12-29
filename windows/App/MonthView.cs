@@ -41,6 +41,7 @@ public sealed partial class MonthView : Grid
         weeks = starts.Count;
         shownFor = MaxLanes();
         var open = todos.Where(t => !t.Done).Select(t => t.Date ?? t.DueDate).OfType<DateOnly>().ToHashSet();
+        var ends = todos.Where(t => !t.Done && t.Shared).Select(t => t.DueDate).OfType<DateOnly>().ToHashSet();
         RowDefinitions.Add(new() { Height = new(24) });
         var head = Week().At(0, 0).In(this);
         for (var i = 0; i < 7; i++)
@@ -58,7 +59,7 @@ public sealed partial class MonthView : Grid
             var shown = Rules.ShownLanes(segments, shownFor);
             for (var i = 0; i < shownFor; i++) row.RowDefinitions.Add(new() { Height = new(lane) });
             row.RowDefinitions.Add(new() { Height = Ui.Star });
-            for (var c = 0; c < 7; c++) Cell(row, start.AddDays(c), c, month, events, open, today, selected, p, shownFor + 2);
+            for (var c = 0; c < 7; c++) Cell(row, start.AddDays(c), c, month, events, open, ends, today, selected, p, shownFor + 2);
             foreach (var s in segments.Where(s => s.Lane < shown)) Bar(row, s, start, month, p);
             for (var c = 0; shown < shownFor && c < 7; c++)
             {
@@ -72,7 +73,7 @@ public sealed partial class MonthView : Grid
 
     private static Grid Week() => Ui.Columns(Ui.Star, Ui.Star, Ui.Star, Ui.Star, Ui.Star, Ui.Star, Ui.Star);
 
-    private void Cell(Grid row, DateOnly day, int col, int month, List<CalEvent> events, HashSet<DateOnly> open, DateOnly today, DateOnly? selected, Palette p, int rows)
+    private void Cell(Grid row, DateOnly day, int col, int month, List<CalEvent> events, HashSet<DateOnly> open, HashSet<DateOnly> ends, DateOnly today, DateOnly? selected, Palette p, int rows)
     {
         var cell = new Grid { Background = day == selected ? Ui.Brush(p.Surface) : Ui.Clear, CornerRadius = new(8), Margin = new(1) }.At(col).In(row);
         SetRowSpan(cell, rows);
@@ -84,14 +85,14 @@ public sealed partial class MonthView : Grid
         var n = Ui.Text(day.Day.ToString(), number, day == today ? p.OnAccent : p.Day(col, p.Ink), FontWeights.Medium, day.Month == month || day == today ? 1 : .4);
         n.HorizontalAlignment = HorizontalAlignment.Center;
         badge.Child = n;
-        // 끝내지 않은 할 일이 있는 날
+        // 끝내지 않은 할 일이 있는 날. 공용이 끝나는 날은 빨간색
         if (open.Contains(day)) new Border
         {
-            Width = 7, Height = 7, CornerRadius = new(3.5), BorderThickness = new(1.5), BorderBrush = Ui.Brush(Label.Of("orange").Dot(p)), Margin = new(0, 7, 7, 0),
+            Width = 7, Height = 7, CornerRadius = new(3.5), BorderThickness = new(1.5), BorderBrush = Ui.Brush(Label.Of(ends.Contains(day) ? "red" : "orange").Dot(p)), Margin = new(0, 7, 7, 0),
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
         }.In(cell);
         var count = events.Count(e => e.On(day));
-        AutomationProperties.SetName(cell, $"{Core.Text.Short(day)} {Core.Text.Weekday(day)}{(day == today ? ", 오늘" : "")}{(count > 0 ? $", 일정 {count}개" : "")}");
+        AutomationProperties.SetName(cell, $"{Core.Text.Short(day)} {Core.Text.Weekday(day)}{(day == today ? ", 오늘" : "")}{(count > 0 ? $", 일정 {count}개" : "")}{(ends.Contains(day) ? ", 끝나는 리마인더 있음" : "")}");
         cell.Tapped += (_, _) => Picked?.Invoke(day);
         cell.DoubleTapped += (_, _) => Opened?.Invoke(day);
     }

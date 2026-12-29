@@ -144,6 +144,6 @@ internal static class Shots
         T("병원 예약", Today, 11, 0, 30, null, "신분증 챙기기"); T("포트폴리오 정리", Today, 14, 0, 120, "purple"); T("저녁 약속", Today, 18, 30, 90, "pink", "서면역 2번 출구");
         A("부산 여행", D(12, 30), D(1, 2), "pink"); T("면접 준비", D(1, 2), 10, 0, 120, "red");
         s.Save(new Todo("1", "과제 제출", Today)); s.Save(new Todo("2", "약 먹기", Today, Done: true)); s.Save(new Todo("3", "장보기: 우유, 계란")); s.Save(new Todo("4", "포트폴리오 마감", DueDate: D(1, 5)));
-        s.Save(new Todo("5", "도서관 책 반납", D(12, 28))); s.Save(new Todo("6", "여행 짐 싸기", D(12, 30)));
+        s.Save(new Todo("7", "도서관 책 반납하기", DueDate: Today)); s.Save(new Todo("5", "도서관 책 반납", D(12, 28))); s.Save(new Todo("6", "여행 짐 싸기", D(12, 30)));
     }
 }

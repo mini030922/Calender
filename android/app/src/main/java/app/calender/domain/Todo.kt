@@ -35,7 +35,12 @@ fun List<Todo>.upcoming(today: LocalDate): List<Todo> = filter { !it.deleted && 
 @JvmName("todosOn")
 fun List<Todo>.on(day: LocalDate): List<Todo> = filter { !it.deleted && (it.date == day || it.dueDate == day) }.sortedWith(TodoOrder)
 
-fun Todo.label(today: LocalDate): String =
-    if (date == null) "공용" + (dueDate?.let { " ~${it.short()}" } ?: "") else relativeDay(date, today) ?: date.short()
+/** 끝내지 않은 공용이 그날 끝나는지. 화면에서 빨간색으로 알린다. */
+fun Todo.endsOn(day: LocalDate): Boolean = !done && shared && dueDate == day
+
+/** day는 지금 보고 있는 날짜. */
+fun Todo.label(today: LocalDate, day: LocalDate = today): String =
+    if (endsOn(day)) { if (day == today) "오늘 종료" else "이날 종료" }
+    else if (date == null) "공용" + (dueDate?.let { " ~${it.short()}" } ?: "") else relativeDay(date, today) ?: date.short()
 
 fun Todo.overdue(today: LocalDate): Boolean = !done && (date ?: dueDate)?.let { it < today } == true

@@ -25,7 +25,7 @@ public static class Lists
         return Row(g, $"{e.Name}, {first}", open);
     }
 
-    public static FrameworkElement Task(Todo t, DateOnly today, Palette p, Action toggle, Action open)
+    public static FrameworkElement Task(Todo t, DateOnly today, DateOnly day, Palette p, Action toggle, Action open)
     {
         var g = Ui.Columns(Ui.Auto, Ui.Star);
         var check = new CheckBox { IsChecked = t.Done, MinWidth = 0, Width = 32, Margin = new(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }.At(0).In(g);
@@ -35,12 +35,13 @@ public static class Lists
         line.MinHeight = 40;
         var title = Ui.Text(t.Name, 15, t.Done ? p.Sub : p.Ink, FontWeights.Medium, t.Done ? .6 : 1).At(0).In(line);
         if (t.Done) title.TextDecorations = TextDecorations.Strikethrough;
-        var label = Label.Of(t.Shared ? "purple" : "orange");
-        var late = t.Overdue(today);
+        var ends = t.EndsOn(day);
+        var label = Label.Of(ends ? "red" : t.Shared ? "purple" : "orange");
+        var late = !ends && t.Overdue(today);
         new Border
         {
             Background = Ui.Brush(label.Soft(p)), CornerRadius = new(6), Padding = new(8, 2, 8, 3), Margin = new(10, 0, 0, 0), Opacity = t.Done ? .5 : 1, VerticalAlignment = VerticalAlignment.Center,
-            Child = Ui.Text(t.Label(today) + (late ? " 지남" : ""), 12, late ? p.Sunday : label.Text(p), FontWeights.Medium),
+            Child = Ui.Text(t.Label(today, day) + (late ? " 지남" : ""), 12, late ? p.Sunday : label.Text(p), FontWeights.Medium),
         }.At(1).In(line);
         Row(line, t.Name, open).At(1).In(g);
         return g;

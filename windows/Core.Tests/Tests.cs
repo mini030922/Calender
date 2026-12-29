@@ -151,6 +151,9 @@ public class RuleTests
             new("lateDone", "f", Today.AddDays(-1), Done: true), new("future", "g", Today.AddDays(1)), new("expired", "h", DueDate: Today.AddDays(-1), Done: true)];
         Assert.Equal(["late", "today", "due", "shared", "done"], all.ForToday(Today).Select(t => t.Id));
         Assert.Equal("공용 ~1월 2일", all[2].Label(Today));
+        Assert.Equal("이날 종료", all[2].Label(Today, Today.AddDays(3)));
+        Assert.Equal("오늘 종료", all[2].Label(Today.AddDays(3)));
+        Assert.False((all[2] with { Done = true }).EndsOn(Today.AddDays(3)));
     }
     [Fact] public void Reminders()
     {

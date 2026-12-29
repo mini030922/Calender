@@ -18,7 +18,7 @@ public static class Program
         // 이미 떠 있으면 그 창을 보여 주고 끝낸다.
         using var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEvent, out var first);
         if (!first && shots is null) { show.Set(); return; }
-        Application.Start(_ =>
+        Application.Start(start =>
         {
             SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));
             _ = new App(args.Contains("--background"), shots, show);

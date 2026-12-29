@@ -1,8 +1,6 @@
 using Calender.Core;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
-using Microsoft.Windows.AppNotifications;
-using Microsoft.Windows.AppNotifications.Builder;
 
 namespace Calender.App;
 
@@ -71,8 +69,6 @@ public partial class App : Application
         if (Settings.WidgetVisible) ShowWidget();
         if (!background) OpenMain();
 
-        try { AppNotificationManager.Default.NotificationInvoked += (_, _) => queue.TryEnqueue(OpenMain); AppNotificationManager.Default.Register(); }
-        catch (Exception e) { Log(e); }
         store.Changed += () => queue.TryEnqueue(Refresh);
         ThreadPool.RegisterWaitForSingleObject(show, (_, _) => queue.TryEnqueue(OpenMain), null, -1, false);
 
@@ -82,6 +78,9 @@ public partial class App : Application
         tick.Start();
         Sync.Start();
     }
+
+    /// <summary>화면 검사용으로 설정과 동기화만 준비한다.</summary>
+    internal void Prepare(Store s) { Settings = new(); Sync = new SyncCenter(s, queue); }
 
     private void Refresh() { main?.Refresh(); widget?.Refresh(); }
 
@@ -95,17 +94,12 @@ public partial class App : Application
         checkedAt = now;
     }
 
-    private static void Notify(CalEvent e, DateOnly today)
+    private void Notify(CalEvent e, DateOnly today)
     {
-        try
-        {
-            var time = e.AllDay ? "종일" : Core.Text.Clock(e.Start!.Value, Ui.Is24);
-            var text = $"{Core.Text.Relative(e.Date, today) ?? Core.Text.Short(e.Date)} {time}";
-            var builder = new AppNotificationBuilder().AddText(e.Name).AddText(text);
-            if (e.Note.Length > 0) builder.AddText(e.Note.Split('\n')[0]);
-            AppNotificationManager.Default.Show(builder.BuildNotification());
-        }
-        catch (Exception x) { Log(x); }
+        var time = e.AllDay ? "종일" : Core.Text.Clock(e.Start!.Value, Ui.Is24);
+        var text = $"{Core.Text.Relative(e.Date, today) ?? Core.Text.Short(e.Date)} {time}";
+        if (e.Note.Length > 0) text += "\n" + e.Note.Split('\n')[0];
+        if (tray?.Notify(e.Name, text) != true) Log(new InvalidOperationException("알림을 띄우지 못했어요"));
     }
 
     public void OpenMain() => main?.Open();

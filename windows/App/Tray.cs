@@ -45,7 +45,7 @@ internal sealed class Tray : IDisposable
             if (m != Callback) return Native.DefSubclassProc(h, m, w, l);
             switch ((uint)l)
             {
-                case 0x202: open(); break;
+                case 0x202 or 0x405: open(); break; // 아이콘 또는 알림을 눌렀을 때
                 case 0x205:
                     var menu = CreatePopupMenu();
                     string?[] items = ["캘린더 열기", "위젯 켜기/끄기", "지금 동기화", null, "종료"];
@@ -60,6 +60,17 @@ internal sealed class Tray : IDisposable
             return 0;
         });
     }
+
+    /// <summary>Windows 알림. 별도 등록 없이 아이콘을 통해 띄운다.</summary>
+    public bool Notify(string title, string text)
+    {
+        var note = data;
+        note.Flags = 0x10; note.InfoFlags = 4; // 앱 아이콘을 함께 표시
+        note.BalloonIcon = data.Icon;
+        note.InfoTitle = Cut(title, 63); note.Info = Cut(text, 255);
+        return Shell_NotifyIconW(1, ref note);
+    }
+    private static string Cut(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
 
     public void Dispose() { Shell_NotifyIconW(2, ref data); hook.Dispose(); }
 }

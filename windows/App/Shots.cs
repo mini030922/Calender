@@ -76,7 +76,10 @@ internal static class Shots
         foreach (var (name, data) in new[] { ("filled", store), ("empty", empty) })
         {
             Step($"{name}: 창 만들기");
-            var main = new MainWindow(data, null, Today);
+            var app = (App)Application.Current;
+            app.Prepare(data);
+            var main = new MainWindow(data, app, Today);
+            main.Refresh(); main.Refresh(); // 창이 뜨기 전에 동기화가 화면을 다시 그리는 경우
             var root = (Grid)main.Root;
             root.ActualThemeChanged += (_, _) => Step($"{name}: 테마 바뀜 {root.ActualTheme}");
             main.Open();
@@ -87,6 +90,7 @@ internal static class Shots
             foreach (var (what, open) in new (string, Action)[]
             {
                 ("todo", () => main.Edit(new Todo(Guid.NewGuid().ToString(), ""), true)),
+                ("settings", main.OpenSettings),
                 ("event", () => main.Edit(Editors.NewEvent(Today), true)),
             })
             {
@@ -96,11 +100,31 @@ internal static class Shots
                 var dialog = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(root.XamlRoot).Select(x => x.Child).OfType<ContentDialog>().FirstOrDefault()
                     ?? throw new InvalidOperationException($"{what} 창이 열리지 않았어요");
                 await Save(dialog, Path.Combine(folder, $"live_{name}_{what}.png"));
+                foreach (var b in All(dialog).OfType<RadioButton>().ToList()) { b.IsChecked = true; await Task.Delay(300); }
+                if (what == "event") foreach (var b in All(dialog).OfType<ToggleSwitch>().ToList()) { b.IsOn = !b.IsOn; await Task.Delay(300); }
+                if (what != "settings") await Save(dialog, Path.Combine(folder, $"live_{name}_{what}_2.png"));
                 dialog.Hide();
                 await Task.Delay(700);
                 Step($"{name}: {what} 닫힘");
             }
+            foreach (var b in All(root).OfType<Button>().Where(b => b.Flyout is not null).ToList()) { b.Flyout.ShowAt(b); await Task.Delay(700); b.Flyout.Hide(); Step($"{name}: 달 고르기 열림"); }
             main.Quit();
+            var widget = new WidgetWindow(data, null, Today, 1);
+            widget.Refresh(); widget.Refresh();
+            widget.Activate();
+            await Task.Delay(700);
+            Step($"{name}: 위젯 영역 {((Grid)widget.Root).Children.Count}개");
+            widget.Close();
+        }
+    }
+
+    private static IEnumerable<DependencyObject> All(DependencyObject o)
+    {
+        for (var i = 0; i < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(o); i++)
+        {
+            var c = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(o, i);
+            yield return c;
+            foreach (var x in All(c)) yield return x;
         }
     }
 

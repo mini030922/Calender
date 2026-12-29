@@ -114,7 +114,10 @@ public static class Editors
         var p = Palette.For(theme);
         var body = new StackPanel { Spacing = 14, Width = 380 };
         var title = new TextBox { Text = t.Title, PlaceholderText = "할 일", FontSize = 18 }.In(body);
-        var kind = new RadioButtons { MaxColumns = 2, ItemsSource = new[] { "공용", "날짜 지정" }, SelectedIndex = t.Shared ? 0 : 1 }.In(body);
+        // RadioButtons 컨트롤은 이 배포 방식에서 앱을 종료시키므로 RadioButton을 직접 묶는다.
+        var common = new RadioButton { Content = "공용", GroupName = "kind", IsChecked = t.Shared };
+        var dated = new RadioButton { Content = "날짜 지정", GroupName = "kind", IsChecked = !t.Shared };
+        Line(common, dated).In(body);
         var date = DatePick(t.Date ?? today, "날짜").In(body);
         var hasDue = new CheckBox { Content = "종료 날짜 정하기", IsChecked = t.DueDate is not null }.In(body);
         var due = DatePick(t.DueDate ?? today, "종료 날짜").In(body);
@@ -123,19 +126,19 @@ public static class Editors
         var dialog = Dialog(root, theme, isNew ? "새 리마인더" : "리마인더", body, isNew);
         void Check()
         {
-            var shared = kind.SelectedIndex != 1;
+            var shared = dated.IsChecked != true;
             date.Visibility = shared ? Visibility.Collapsed : Visibility.Visible;
             hasDue.Visibility = shared ? Visibility.Visible : Visibility.Collapsed;
             due.Visibility = shared && hasDue.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             help.Text = shared ? "날짜와 상관없이 계속 보여요." : "그날 리마인더에 나오고, 못 끝내면 다음 날에도 남아요.";
             dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(title.Text);
         }
-        kind.SelectionChanged += (_, _) => Check(); hasDue.Click += (_, _) => Check(); title.TextChanged += (_, _) => Check();
+        common.Checked += (_, _) => Check(); dated.Checked += (_, _) => Check(); hasDue.Click += (_, _) => Check(); title.TextChanged += (_, _) => Check();
         Check();
         switch (await dialog.ShowAsync())
         {
             case ContentDialogResult.Primary:
-                var shared = kind.SelectedIndex != 1;
+                var shared = dated.IsChecked != true;
                 store.Save(t with { Title = title.Text, Date = shared ? null : Day(date) ?? today, DueDate = shared && hasDue.IsChecked == true ? Day(due) : null });
                 break;
             case ContentDialogResult.Secondary: store.Save(t with { Deleted = true }); break;

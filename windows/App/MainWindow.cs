@@ -14,6 +14,9 @@ public sealed partial class MainWindow : Window
     private readonly App? app;
     private readonly Grid root = new();
     private readonly MonthView month = new(compact: false);
+    // 달력은 한 번만 붙이고 자리를 옮기지 않는다. 창이 뜨기 전에 떼었다 붙이면 실패한다.
+    private readonly Grid header = new();
+    private readonly Grid side = new();
     private DateOnly today = DateOnly.FromDateTime(DateTime.Now);
     private DateOnly selected;
     private DateOnly shown;
@@ -35,6 +38,12 @@ public sealed partial class MainWindow : Window
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico"));
         // 닫아도 트레이에 남아 위젯과 동기화를 유지한다.
         AppWindow.Closing += (_, e) => { if (quitting) return; e.Cancel = true; AppWindow.Hide(); };
+        root.ColumnDefinitions.Add(new() { Width = Ui.Star });
+        root.ColumnDefinitions.Add(new() { Width = new(360) });
+        var left = new Grid { Padding = new(24, 16, 16, 16), RowSpacing = 8 }.At(0).In(root);
+        left.RowDefinitions.Add(new() { Height = Ui.Auto }); left.RowDefinitions.Add(new() { Height = Ui.Star });
+        header.At(0, 0).In(left); month.At(0, 1).In(left); side.At(1).In(root);
+        AppWindow.TitleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode;
         root.ActualThemeChanged += (_, _) => Refresh();
         root.PointerWheelChanged += (_, e) => { if (e.GetCurrentPoint(month) is { } at && at.Position.X < month.ActualWidth) Move(at.Properties.MouseWheelDelta < 0 ? 1 : -1); };
         month.Picked += d => { selected = d; Go(d); };
@@ -72,6 +81,7 @@ public sealed partial class MainWindow : Window
 
     public async void Edit(CalEvent e, bool isNew) => await Ask(() => Editors.Event(root.XamlRoot, root.ActualTheme, store, e, isNew));
     public async void Edit(Todo t, bool isNew) => await Ask(() => Editors.Todo(root.XamlRoot, root.ActualTheme, store, t, today, isNew));
+    public async void OpenSettings() { if (app is not null) await Ask(() => SettingsDialog.Show(root.XamlRoot, root.ActualTheme, store, app)); }
     private async Task Ask(Func<Task> show)
     {
         if (dialog) return;
@@ -83,18 +93,12 @@ public sealed partial class MainWindow : Window
     {
         var p = Palette.For(root.ActualTheme);
         var (events, todos) = (store.Events(), store.Todos());
-        (month.Parent as Panel)?.Children.Remove(month);
-        root.Children.Clear(); root.ColumnDefinitions.Clear();
         root.Background = Ui.Brush(p.Bg);
-        root.ColumnDefinitions.Add(new() { Width = Ui.Star });
-        root.ColumnDefinitions.Add(new() { Width = new(360) });
-
-        var left = new Grid { Padding = new(24, 16, 16, 16), RowSpacing = 8 }.At(0).In(root);
-        left.RowDefinitions.Add(new() { Height = Ui.Auto }); left.RowDefinitions.Add(new() { Height = Ui.Star });
-        Header(p).At(0, 0).In(left);
-        month.At(0, 1).In(left);
+        header.Children.Clear();
+        Header(p).In(header);
         month.Show(shown.Year, shown.Month, events, todos, today, selected, p);
-        Side(events, todos, p).At(1).In(root);
+        side.Children.Clear();
+        Side(events, todos, p).In(side);
     }
 
     private Grid Header(Palette p)
@@ -114,7 +118,7 @@ public sealed partial class MainWindow : Window
             var icon = new Grid();
             Ui.Icon("\uE895", 16, p.Sub).In(icon);
             if (app.Sync.Error is not null) { var d = Ui.Dot(8, p.Sunday).In(icon); d.HorizontalAlignment = HorizontalAlignment.Right; d.VerticalAlignment = VerticalAlignment.Top; d.Margin = new(0, -3, -5, 0); }
-            Ui.Plain(icon, app.Sync.Error is null ? "설정과 동기화" : "동기화를 확인해 주세요", () => _ = Ask(() => SettingsDialog.Show(root.XamlRoot, root.ActualTheme, store, app))).At(5).In(g);
+            Ui.Plain(icon, app.Sync.Error is null ? "설정과 동기화" : "동기화를 확인해 주세요", OpenSettings).At(5).In(g);
         }
         return g;
     }

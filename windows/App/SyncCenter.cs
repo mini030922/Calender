@@ -65,9 +65,10 @@ public sealed class SyncCenter
     {
         if (Repo is null || stopped && !manual) return;
         if (Running) { again = true; return; }
-        Running = true; StateChanged?.Invoke();
+        Running = true;
         try
         {
+            StateChanged?.Invoke();
             var token = Saved()?.Password ?? throw new RemoteException(RemoteFault.Unauthorized, "저장된 토큰이 없어요. 새 토큰을 넣어 주세요.");
             string[] centers = [Month(DateTime.Now), viewed];
             var remote = new GitHubStore(Repo, token);

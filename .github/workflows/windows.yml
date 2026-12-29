@@ -44,7 +44,7 @@ jobs:
           Get-ChildItem out/Calender -Recurse -File | Sort-Object Length -Descending | Select-Object -First 14 | ForEach-Object { "SMOKE 큰 파일 $($_.Name) $([math]::Round($_.Length/1MB,1))" }
           Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='.NET Runtime','Application Error'} -MaxEvents 3 -ErrorAction SilentlyContinue | ForEach-Object { "SMOKE $($_.Message)" }
           $n = (Get-ChildItem shots/*.png).Count; "SMOKE 이미지 $n 개"
-          if ($p.ExitCode -ne 0 -or $n -ne 13) { exit 1 }
+          if ($p.ExitCode -ne 0 -or $n -ne 19) { exit 1 }
       - name: 평소처럼 실행하기 (트레이, 위젯, 알림)
         shell: pwsh
         run: |

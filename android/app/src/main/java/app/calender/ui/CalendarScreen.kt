@@ -1,5 +1,6 @@
 package app.calender.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,12 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -30,10 +33,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
@@ -94,14 +100,24 @@ fun CalendarScreen(
     ) { inner ->
         Column(Modifier.padding(inner).fillMaxSize()) {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = Gutter, end = 8.dp),
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = Gutter - 8.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(Modifier.weight(1f)) {
+                var picking by remember { mutableStateOf(false) }
+                if (picking) MonthPickerDialog(shown, today, { picking = false }) { m ->
+                    picking = false
+                    if (m != YearMonth.from(selected)) onSelect(if (YearMonth.from(today) == m) today else m.atDay(1))
+                }
+                Row(
+                    Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "다른 달로 이동") { picking = true }
+                        .heightIn(min = 48.dp).padding(horizontal = 8.dp),
+                ) {
                     Text("${shown.monthValue}월", Modifier.alignByBaseline().semantics { heading() }, color = palette.ink, style = Type.month)
                     Spacer(Modifier.width(8.dp))
                     Text("${shown.year}", Modifier.alignByBaseline(), color = palette.sub, style = Type.body)
+                    Icon(painterResource(R.drawable.ic_expand), null, Modifier.align(Alignment.CenterVertically).padding(start = 4.dp).size(20.dp), tint = palette.sub)
                 }
+                Spacer(Modifier.weight(1f))
                 if (selected != today) {
                     TextButton(onClick = { onSelect(today) }) { Text("오늘", color = palette.accent, style = Type.bodyStrong) }
                 }
@@ -154,6 +170,7 @@ private fun EventRow(event: Event, day: LocalDate, is24: Boolean, onClick: () ->
             Text(first, color = palette.ink, style = Type.labelStrong.copy(lineHeight = Type.body.lineHeight), maxLines = 1)
             if (second != null) Text(second, color = palette.sub, style = Type.day, maxLines = 1)
         }
+        Box(Modifier.padding(top = 7.dp).size(10.dp).background(EventColor.of(event.color).shade.dot, CircleShape))
         Column(Modifier.weight(1f)) {
             Text(event.titleOrDefault(), color = palette.ink, style = Type.bodyStrong, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (event.note.isNotBlank()) Text(event.note.lineSequence().first(), color = palette.sub, style = Type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)

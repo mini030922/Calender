@@ -10,6 +10,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.ColorFilter
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
@@ -27,9 +30,11 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import app.calender.R
 import app.calender.domain.Event
 import app.calender.domain.long
 import app.calender.domain.on
@@ -51,7 +56,7 @@ class AgendaWidget : GlanceAppWidget() {
         provideContent {
             val today by Widgets.today.collectAsState()
             val events by remember(today) { context.repository.between(today, today.plusDays(DAYS)) }.collectAsState(initial)
-            AgendaContent(today, events, DateFormat.is24HourFormat(context))
+            AgendaContent(today, events, DateFormat.is24HourFormat(context), widgetOpacity(id))
         }
     }
 }
@@ -62,6 +67,11 @@ class AgendaWidgetReceiver : GlanceAppWidgetReceiver() {
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
         Widgets.scheduleDayChange(context)
+    }
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        Widgets.forget(context, appWidgetIds)
     }
 }
 
@@ -83,11 +93,11 @@ private fun lines(today: LocalDate, events: List<Event>): List<Line> = buildList
 }
 
 @Composable
-fun AgendaContent(today: LocalDate, events: List<Event>, is24: Boolean, scrolls: Boolean = true) {
+fun AgendaContent(today: LocalDate, events: List<Event>, is24: Boolean, opacity: Int = 100, scrolls: Boolean = true) {
     val context = LocalContext.current
     val narrow = LocalSize.current.width < 220.dp
     val lines = lines(today, events)
-    Column(GlanceModifier.widgetSurface()) {
+    Column(GlanceModifier.widgetSurface(opacity)) {
         Row(
             GlanceModifier.fillMaxWidth().height(56.dp).padding(start = 18.dp, end = 6.dp).opens(context, today),
             verticalAlignment = Alignment.CenterVertically,
@@ -133,13 +143,20 @@ private fun AgendaRow(item: Line.Item, is24: Boolean, narrow: Boolean, context: 
     val base = GlanceModifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp).opens(context, item.day)
     if (narrow) {
         Column(base) {
-            Text(item.event.titleOrDefault(), style = text(15.sp, WidgetColor.ink, FontWeight.Medium), maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically) { Dot(item.event); Text(item.event.titleOrDefault(), style = text(15.sp, WidgetColor.ink, FontWeight.Medium), maxLines = 1) }
             Text(time, style = text(13.sp, WidgetColor.sub), maxLines = 1)
         }
     } else {
         Row(base, verticalAlignment = Alignment.CenterVertically) {
             Text(time, GlanceModifier.width(76.dp), style = text(13.sp, WidgetColor.sub), maxLines = 1)
+            Dot(item.event)
             Text(item.event.titleOrDefault(), GlanceModifier.defaultWeight(), style = text(15.sp, WidgetColor.ink, FontWeight.Medium), maxLines = 1)
         }
     }
+}
+
+@Composable
+private fun Dot(event: Event) {
+    Image(ImageProvider(R.drawable.widget_dot), null, GlanceModifier.size(8.dp), colorFilter = ColorFilter.tint(eventColor(event.color) { it.dot }))
+    Spacer(GlanceModifier.width(8.dp))
 }

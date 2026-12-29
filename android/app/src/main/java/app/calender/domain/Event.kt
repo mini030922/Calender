@@ -1,5 +1,6 @@
 package app.calender.domain
 
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -14,6 +15,11 @@ data class Event(
     val allDay: Boolean,
     val note: String = "",
     val deleted: Boolean = false,
+    /** 색 이름. 없으면 기본색, 모르는 이름이면 기본색으로 보여 주되 값은 지키고 저장한다. */
+    val color: String? = null,
+    /** 시작 몇 분 전에 알릴지. 종일 일정은 시작 날짜 오전 9시를 기준으로 한다. */
+    val reminders: List<Int> = emptyList(),
+    val updatedAt: Instant = Instant.EPOCH,
 ) {
     /** 00:00에 끝나는 일정은 끝나는 날에 표시하지 않는다. */
     val lastVisibleDay: LocalDate

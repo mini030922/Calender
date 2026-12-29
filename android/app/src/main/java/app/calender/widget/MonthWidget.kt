@@ -17,6 +17,7 @@ import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -47,6 +48,7 @@ import app.calender.domain.shownLanes
 import app.calender.domain.titleOrDefault
 import app.calender.domain.weeksOf
 import app.calender.repository
+import app.calender.ui.EventColor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
@@ -65,7 +67,7 @@ class MonthWidget : GlanceAppWidget() {
         provideContent {
             val today by Widgets.today.collectAsState()
             val events by remember(today) { load(context, today) }.collectAsState(initial)
-            MonthContent(today, events)
+            MonthContent(today, events, widgetOpacity(id))
         }
     }
 }
@@ -77,6 +79,11 @@ class MonthWidgetReceiver : GlanceAppWidgetReceiver() {
         super.onEnabled(context)
         Widgets.scheduleDayChange(context)
     }
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        Widgets.forget(context, appWidgetIds)
+    }
 }
 
 private val Header = 52.dp
@@ -86,14 +93,14 @@ private val Side = 8.dp
 private val LaneHeight = 14.dp
 
 @Composable
-fun MonthContent(today: LocalDate, events: List<Event>) {
+fun MonthContent(today: LocalDate, events: List<Event>, opacity: Int = 100) {
     val context = LocalContext.current
     val month = YearMonth.from(today)
     val weeks = weeksOf(month)
     val size = LocalSize.current
     val rowHeight = (size.height - Header - Weekdays - Bottom) / weeks.size
     val maxLanes = if (size.width >= 280.dp) ((rowHeight - 23.dp) / LaneHeight).toInt().coerceIn(0, 3) else 0
-    Column(GlanceModifier.widgetSurface()) {
+    Column(GlanceModifier.widgetSurface(opacity)) {
         Row(
             GlanceModifier.fillMaxWidth().height(Header).padding(start = 18.dp, end = 6.dp).opens(context, today),
             verticalAlignment = Alignment.CenterVertically,
@@ -183,10 +190,10 @@ private fun Title(event: Event, inMonth: Boolean, modifier: GlanceModifier) {
     Box(modifier.fillMaxHeight().padding(horizontal = 1.dp, vertical = 1.dp)) {
         val box = GlanceModifier.fillMaxWidth().fillMaxHeight().padding(horizontal = if (filled) 4.dp else 1.dp)
         Box(
-            if (filled) box.background(ImageProvider(R.drawable.widget_bar)) else box,
+            if (filled) box.background(eventColor(event.color) { it.soft }).cornerRadius(3.dp) else box,
             contentAlignment = if (event.isMultiDay) Alignment.CenterStart else Alignment.Center,
         ) {
-            Text(event.titleOrDefault(), style = text(9.sp, if (!inMonth) WidgetColor.faint else if (filled) WidgetColor.onAccentSoft else WidgetColor.ink), maxLines = 1)
+            Text(event.titleOrDefault(), style = text(9.sp, if (!inMonth) WidgetColor.faint else if (filled || EventColor.of(event.color) != EventColor.DEFAULT) eventColor(event.color) { it.text } else WidgetColor.ink), maxLines = 1)
         }
     }
 }

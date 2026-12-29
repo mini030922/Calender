@@ -17,13 +17,17 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,6 +55,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
@@ -58,6 +64,8 @@ import androidx.compose.ui.unit.dp
 import app.calender.R
 import app.calender.domain.Event
 import app.calender.domain.label
+import app.calender.domain.reminderChoices
+import app.calender.domain.reminderLabel
 import app.calender.domain.short
 import java.time.Instant
 import java.time.LocalDate
@@ -66,7 +74,7 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 
-private enum class Picker { StartDate, StartTime, EndDate, EndTime }
+private enum class Picker { StartDate, StartTime, EndDate, EndTime, Reminders }
 
 private val Event.start: LocalDateTime get() = date.atTime(startTime ?: LocalTime.MIDNIGHT)
 private val Event.end: LocalDateTime get() = endDate.atTime(endTime ?: LocalTime.MIDNIGHT)
@@ -117,7 +125,7 @@ fun EditorScreen(
                 Modifier.fillMaxWidth().padding(top = 8.dp).height(56.dp).toggleable(draft.allDay, role = Role.Switch) { on ->
                     draft = if (on) {
                         times = (draft.startTime ?: times.first) to (draft.endTime ?: times.second)
-                        draft.copy(allDay = true, startTime = null, endTime = null)
+                        draft.copy(allDay = true, startTime = null, endTime = null, reminders = draft.reminders.filter { it in reminderChoices(true) })
                     } else {
                         draft.copy(allDay = false, startTime = times.first, endTime = times.second)
                     }
@@ -130,6 +138,13 @@ fun EditorScreen(
             WhenRow("시작", draft.date, draft.startTime, is24, true, { picker = Picker.StartDate }, { picker = Picker.StartTime })
             WhenRow("종료", draft.endDate, draft.endTime, is24, valid, { picker = Picker.EndDate }, { picker = Picker.EndTime })
             if (!valid) Text("종료가 시작보다 빨라요. 종료를 바꿔 주세요.", Modifier.padding(bottom = 8.dp), color = palette.sunday, style = Type.label)
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("알림", Modifier.weight(1f), color = palette.ink, style = Type.body)
+                val first = draft.reminders.minOrNull()
+                val more = draft.reminders.size - 1
+                ValueChip(if (first == null) "없음" else reminderLabel(first, draft.allDay) + if (more > 0) " 외 ${more}개" else "", true) { picker = Picker.Reminders }
+            }
+            ColorRow(draft.color) { draft = draft.copy(color = it) }
             HorizontalDivider(Modifier.padding(top = 8.dp), color = palette.line)
             PlainField(draft.note, { draft = draft.copy(note = it) }, "메모", Type.body, Modifier.padding(vertical = 20.dp), singleLine = false, minHeight = 72.dp)
             if (!isNew) {
@@ -143,6 +158,7 @@ fun EditorScreen(
         Picker.EndDate -> DateDialog(draft.endDate, { picker = null }) { draft = draft.copy(endDate = it) }
         Picker.StartTime -> TimeDialog(draft.startTime ?: times.first, is24, { picker = null }) { draft = draft.moveStart(draft.date.atTime(it)) }
         Picker.EndTime -> TimeDialog(draft.endTime ?: times.second, is24, { picker = null }) { draft = draft.copy(endTime = it) }
+        Picker.Reminders -> ReminderDialog(draft.reminders, draft.allDay, { picker = null }) { draft = draft.copy(reminders = it) }
         null -> {}
     }
     if (confirmClose) AlertDialog(
@@ -213,5 +229,50 @@ private fun TimeDialog(initial: LocalTime, is24: Boolean, onClose: () -> Unit, o
         confirmButton = { TextButton(onClick = { onPick(LocalTime.of(state.hour, state.minute)); onClose() }) { Text("확인") } },
         dismissButton = { TextButton(onClick = onClose) { Text("취소") } },
         text = { TimePicker(state) },
+    )
+}
+
+@Composable
+private fun ColorRow(selected: String?, onPick: (String?) -> Unit) {
+    val current = EventColor.of(selected)
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).offset(x = (-8).dp), verticalAlignment = Alignment.CenterVertically) {
+        EventColor.entries.forEach { c ->
+            Box(
+                Modifier.weight(1f).height(48.dp).clip(CircleShape).selectable(c == current, role = Role.RadioButton) { onPick(c.key) }
+                    .semantics { contentDescription = "색 ${c.label}" },
+                contentAlignment = Alignment.Center,
+            ) {
+                // 고른 색은 바깥 고리로 표시한다.
+                if (c == current) {
+                    Box(Modifier.size(34.dp).background(c.shade.dot, CircleShape))
+                    Box(Modifier.size(30.dp).background(palette.bg, CircleShape))
+                }
+                Box(Modifier.size(24.dp).background(c.shade.dot, CircleShape))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReminderDialog(initial: List<Int>, allDay: Boolean, onClose: () -> Unit, onPick: (List<Int>) -> Unit) {
+    var chosen by remember { mutableStateOf(initial.toSet()) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("알림", style = Type.heading) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                (reminderChoices(allDay) + initial).distinct().sorted().forEach { m ->
+                    Row(
+                        Modifier.fillMaxWidth().height(48.dp).toggleable(m in chosen, role = Role.Checkbox) { chosen = if (it) chosen + m else chosen - m },
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Checkbox(m in chosen, onCheckedChange = null)
+                        Text(reminderLabel(m, allDay), color = palette.ink, style = Type.body)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onPick(chosen.sorted()); onClose() }) { Text("확인") } },
+        dismissButton = { TextButton(onClick = onClose) { Text("취소") } },
     )
 }

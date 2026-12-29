@@ -19,6 +19,8 @@ class EventRepository(
     fun between(from: LocalDate, to: LocalDate): Flow<List<Event>> =
         dao.between(from.toString(), to.toString()).map { rows -> rows.map(EventEntity::toEvent) }
 
+    suspend fun withReminders(): List<Event> = dao.withReminders().map(EventEntity::toEvent)
+
     suspend fun save(event: Event) = write(event.id) { old, stamp ->
         EventEntity(
             id = event.id,
@@ -33,6 +35,8 @@ class EventRepository(
             updatedAt = stamp,
             deleted = event.deleted,
             extraJson = old?.extraJson,
+            color = event.color,
+            reminders = event.reminders.distinct().sorted().joinToString(",").ifEmpty { null },
         )
     }
 

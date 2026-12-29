@@ -4,6 +4,15 @@ import android.app.Activity
 import android.widget.FrameLayout
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
@@ -13,8 +22,10 @@ import app.calender.domain.EventIndex
 import app.calender.ui.CalendarScreen
 import app.calender.ui.CalenderTheme
 import app.calender.ui.EditorScreen
+import app.calender.ui.MonthPicker
 import app.calender.widget.AgendaContent
 import app.calender.widget.MonthContent
+import app.calender.widget.WidgetSettings
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -26,6 +37,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 
 /** 눈으로 검수할 화면 이미지를 build/shots에 만든다. */
 @RunWith(RobolectricTestRunner::class)
@@ -40,11 +52,11 @@ class ScreenshotTest {
     private fun a(title: String, from: LocalDate, to: LocalDate = from) = Event("e${n++}", title, from, to, null, null, true)
 
     private val events = listOf(
-        t("팀 회의", d(12, 1), 10), t("치과", d(12, 3), 14, 30), t("스터디", d(12, 4), 19), a("기말고사", d(12, 7), d(12, 11)),
-        t("과제 제출", d(12, 9), 23, 0, 30), t("저녁 약속", d(12, 12), 18, 30), t("헬스장", d(12, 15), 7), a("엄마 생신", d(12, 18)),
+        t("팀 회의", d(12, 1), 10).copy(color = "blue"), t("치과", d(12, 3), 14, 30), t("스터디", d(12, 4), 19), a("기말고사", d(12, 7), d(12, 11)).copy(color = "red"),
+        t("과제 제출", d(12, 9), 23, 0, 30), t("저녁 약속", d(12, 12), 18, 30), t("헬스장", d(12, 15), 7), a("엄마 생신", d(12, 18)).copy(color = "pink"),
         t("영화", d(12, 19), 15), t("스터디", d(12, 22), 19), a("크리스마스", d(12, 25)),
-        t("병원 예약", today, 11, 0, 30, "신분증 챙기기"), t("포트폴리오 정리", today, 14, 0, 120), t("저녁 약속", today, 18, 30, 90, "서면역 2번 출구"), t("통화", today, 21),
-        a("부산 여행", d(12, 30), d(1, 2)), t("송년회", d(12, 31), 19, 0, 360).copy(endDate = d(1, 1)), t("면접 준비", d(1, 4), 10, 0, 120), t("스터디", d(1, 5), 19),
+        t("병원 예약", today, 11, 0, 30, "신분증 챙기기"), t("포트폴리오 정리", today, 14, 0, 120).copy(color = "purple", reminders = listOf(10, 60)), t("저녁 약속", today, 18, 30, 90, "서면역 2번 출구"), t("통화", today, 21),
+        a("부산 여행", d(12, 30), d(1, 2)).copy(color = "orange"), t("송년회", d(12, 31), 19, 0, 360).copy(endDate = d(1, 1)), t("면접 준비", d(1, 4), 10, 0, 120).copy(color = "yellow"), t("스터디", d(1, 5), 19),
     )
 
     private fun shot(name: String, content: @Composable () -> Unit) =
@@ -66,6 +78,15 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "+night") fun editorDark() = shot("editor_dark") { EditorScreen(events.first { it.title == "부산 여행" }, false, false, {}, {}, {}) }
     @Test fun editorInvalid() = shot("editor_invalid") { EditorScreen(t("송년회", today, 19).copy(endDate = today.minusDays(1)), false, false, {}, {}, {}) }
 
+    @Test fun editorColor() = shot("editor_color") { EditorScreen(events.first { it.title == "포트폴리오 정리" }, false, false, {}, {}, {}) }
+    @Test fun monthPicker() = shot("month_picker") { Backdrop { MonthPicker(YearMonth.of(2026, 10), today) {} } }
+    @Test @Config(qualifiers = "+night") fun monthPickerDark() = shot("month_picker_dark") { Backdrop { MonthPicker(YearMonth.of(2026, 10), today) {} } }
+    @Test fun widgetSettings() = shot("widget_settings") { Backdrop(0.dp) { WidgetSettings(60, {}, {}) } }
+
+    @Composable
+    private fun Backdrop(pad: Dp = 40.dp, content: @Composable () -> Unit) =
+        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF6B7F5C), Color(0xFFD9B48A), Color(0xFF3E3A44)))).padding(pad), contentAlignment = Alignment.Center) { content() }
+
     @OptIn(ExperimentalGlanceRemoteViewsApi::class)
     private fun widget(name: String, w: Int, h: Int, content: @Composable () -> Unit) {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
@@ -78,13 +99,14 @@ class ScreenshotTest {
         host.captureRoboImage("build/shots/$name.png")
     }
 
-    @Test fun widgetAgenda() = widget("widget_agenda_4x2", 360, 180) { AgendaContent(today, events, false, scrolls = false) }
-    @Test fun widgetAgendaTall() = widget("widget_agenda_4x4", 360, 380) { AgendaContent(today, events, false, scrolls = false) }
-    @Test fun widgetAgendaSmall() = widget("widget_agenda_2x2", 170, 180) { AgendaContent(today, events, false, scrolls = false) }
+    @Test fun widgetAgenda() = widget("widget_agenda_4x2", 360, 180) { AgendaContent(today, events, false, 100, scrolls = false) }
+    @Test fun widgetAgendaTall() = widget("widget_agenda_4x4", 360, 380) { AgendaContent(today, events, false, 100, scrolls = false) }
+    @Test fun widgetAgendaSmall() = widget("widget_agenda_2x2", 170, 180) { AgendaContent(today, events, false, 100, scrolls = false) }
     @Test fun widgetAgendaEmpty() = widget("widget_agenda_empty", 360, 180) { AgendaContent(today, emptyList(), false) }
-    @Test @Config(qualifiers = "+night") fun widgetAgendaDark() = widget("widget_agenda_dark", 360, 380) { AgendaContent(today, events, false, scrolls = false) }
+    @Test @Config(qualifiers = "+night") fun widgetAgendaDark() = widget("widget_agenda_dark", 360, 380) { AgendaContent(today, events, false, 100, scrolls = false) }
     @Test fun editorLargeFont() { RuntimeEnvironment.setFontScale(1.5f); shot("editor_large_font") { EditorScreen(events.first { it.note.startsWith("서면") }, false, false, {}, {}, {}) } }
     @Test fun widgetMonth() = widget("widget_month_4x4", 360, 380) { MonthContent(today, events) }
+    @Test @Config(qualifiers = "+night") fun widgetMonthTranslucent() = widget("widget_month_translucent", 360, 380) { MonthContent(today, events, 50) }
     @Test fun widgetMonthTall() = widget("widget_month_4x5", 360, 480) { MonthContent(today, events) }
     @Test fun widgetMonthSmall() = widget("widget_month_3x3", 250, 260) { MonthContent(today, events) }
     @Test @Config(qualifiers = "+night") fun widgetMonthDark() = widget("widget_month_dark", 360, 380) { MonthContent(today, events) }

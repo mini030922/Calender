@@ -160,6 +160,8 @@ private fun DayCell(
 private fun EventBar(s: Segment, weekStart: LocalDate, month: YearMonth, cell: Dp, numberArea: Dp, laneHeight: Dp) {
     val p = palette
     val filled = s.event.allDay || s.event.isMultiDay
+    val color = EventColor.of(s.event.color)
+    val shade = color.shade
     val dim = (s.startCol..s.endCol).none { YearMonth.from(weekStart.plusDays(it.toLong())) == month }
     Box(
         Modifier
@@ -169,14 +171,14 @@ private fun EventBar(s: Segment, weekStart: LocalDate, month: YearMonth, cell: D
             .padding(horizontal = 2.dp, vertical = .5.dp)
             .alpha(if (dim) .45f else 1f)
             .clip(RoundedCornerShape(4.dp))
-            .background(if (filled) p.accentSoft else Color.Transparent)
+            .background(if (filled) shade.soft else Color.Transparent)
             .padding(horizontal = if (filled) 4.dp else 1.dp)
             .clearAndSetSemantics {},
         contentAlignment = if (s.event.isMultiDay) Alignment.CenterStart else Alignment.Center,
     ) {
         Text(
             s.event.titleOrDefault(),
-            color = if (filled) p.onAccentSoft else p.ink,
+            color = if (filled || color != EventColor.DEFAULT) shade.text else p.ink,
             style = Type.chip, maxLines = 1, overflow = TextOverflow.Clip,
         )
     }

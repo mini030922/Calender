@@ -28,6 +28,9 @@ class CalendarViewModel(private val repository: EventRepository) : ViewModel() {
     /** 방금 지운 일정. 되돌리기 안내에 쓴다. */
     val deleted = MutableStateFlow<Event?>(null)
 
+    /** 알림을 맞췄는데 권한이 없을 때 안내한다. */
+    val notificationsOff = MutableStateFlow(false)
+
     fun refreshToday() {
         val now = LocalDate.now()
         if (now == today.value) return

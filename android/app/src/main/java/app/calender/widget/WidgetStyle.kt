@@ -2,17 +2,23 @@ package app.calender.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
+import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.appWidgetBackground
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
 import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
@@ -25,8 +31,10 @@ import androidx.glance.unit.ColorProvider
 import app.calender.MainActivity
 import app.calender.R
 import app.calender.ui.DarkPalette
+import app.calender.ui.EventColor
 import app.calender.ui.LightPalette
 import app.calender.ui.Palette
+import app.calender.ui.Shade
 import java.time.LocalDate
 
 private fun both(pick: (Palette) -> Color): ColorProvider = ColorProvider(day = pick(LightPalette), night = pick(DarkPalette))
@@ -48,7 +56,23 @@ object WidgetColor {
 fun text(size: TextUnit, color: ColorProvider, weight: FontWeight = FontWeight.Normal) =
     TextStyle(color = color, fontSize = size, fontWeight = weight)
 
-fun GlanceModifier.widgetSurface() = fillMaxSize().appWidgetBackground().background(ImageProvider(R.drawable.widget_bg))
+/** 불투명도는 바탕에만 적용한다. 안드로이드 12보다 낮으면 반투명일 때 모서리가 각진다. */
+fun GlanceModifier.widgetSurface(opacity: Int): GlanceModifier {
+    val base = fillMaxSize().appWidgetBackground()
+    if (opacity >= 100) return base.background(ImageProvider(R.drawable.widget_bg))
+    val color = both { it.bg.copy(alpha = opacity / 100f) }
+    return base.background(color).cornerRadius(R.dimen.widget_radius)
+}
+
+fun eventColor(key: String?, pick: (Shade) -> Color): ColorProvider =
+    EventColor.of(key).let { ColorProvider(day = pick(it.light), night = pick(it.dark)) }
+
+@Composable
+fun widgetOpacity(id: GlanceId): Int {
+    val context = LocalContext.current
+    val version by Widgets.settings.collectAsState()
+    return remember(version) { Widgets.opacity(context, GlanceAppWidgetManager(context).getAppWidgetId(id)) }
+}
 
 fun GlanceModifier.opens(context: Context, day: LocalDate) = clickable(actionStartActivity(MainActivity.intent(context, day)))
 

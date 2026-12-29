@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import app.calender.domain.Event
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -26,6 +27,9 @@ data class EventEntity(
     @ColumnInfo(name = "extra_json") val extraJson: String? = null,
     /** 아직 올리지 않은 변경. */
     val dirty: Boolean = true,
+    val color: String? = null,
+    /** 쉼표로 이은 분 단위 값. */
+    val reminders: String? = null,
 )
 
 fun EventEntity.toEvent() = Event(
@@ -38,4 +42,7 @@ fun EventEntity.toEvent() = Event(
     allDay = allDay,
     note = note,
     deleted = deleted,
+    color = color,
+    reminders = reminders?.split(',')?.mapNotNull(String::toIntOrNull).orEmpty(),
+    updatedAt = Instant.parse(updatedAt),
 )

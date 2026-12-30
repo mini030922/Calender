@@ -6,14 +6,15 @@ import app.calender.data.EventRepository
 import app.calender.data.TodoRepository
 import app.calender.domain.Event
 import app.calender.domain.EventIndex
+import app.calender.domain.Scope
 import app.calender.domain.Todo
 import app.calender.domain.forToday
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -30,7 +31,7 @@ class CalendarViewModel(private val repository: EventRepository, private val tod
     val tab = MutableStateFlow(Tab.Calendar)
     val todos: StateFlow<List<Todo>> = todoRepository.all().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val editingTodo = MutableStateFlow<EditingTodo?>(null)
-    val index: StateFlow<EventIndex> = repository.all().map(::EventIndex).flowOn(Dispatchers.Default)
+    val index: StateFlow<EventIndex> = combine(repository.all(), repository.series(), ::EventIndex).flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, EventIndex(emptyList()))
     val today = MutableStateFlow(LocalDate.now())
     val selected = MutableStateFlow(today.value)
@@ -64,18 +65,20 @@ class CalendarViewModel(private val repository: EventRepository, private val tod
 
     fun close() { editing.value = null }
 
-    fun save(event: Event) {
+    fun save(event: Event, scope: Scope) {
+        val original = editing.value?.event ?: event
         close()
         selected.value = event.date
-        viewModelScope.launch { repository.save(event) }
+        viewModelScope.launch { repository.edit(original, event, scope) }
     }
 
-    fun delete(event: Event) {
+    fun delete(event: Event, scope: Scope) {
         close()
-        viewModelScope.launch { repository.save(event.copy(deleted = true)); undo.value = Undo("일정을 삭제했어요") { restore(event) } }
+        viewModelScope.launch {
+            val restore = repository.edit(event, null, scope)
+            undo.value = Undo("일정을 삭제했어요") { viewModelScope.launch { restore() } }
+        }
     }
-
-    private fun restore(event: Event) { viewModelScope.launch { repository.save(event) } }
 
     /** 달력에서 고른 날짜가 있으면 그날 할 일로, 아니면 공용으로 시작한다. */
     fun addTodo(date: LocalDate? = null) {

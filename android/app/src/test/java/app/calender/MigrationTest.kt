@@ -44,6 +44,8 @@ class MigrationTest {
         repo.save(old.copy(color = "blue", reminders = listOf(60, 10)))
         assertEquals("blue", repo.all().first().single().color)
         assertEquals(listOf(10, 60), repo.withReminders().single().reminders)
+        repo.save(old.copy(id = "r", repeat = app.calender.domain.Repeat("weekly")))
+        assertEquals("weekly", repo.series().first().single().repeat!!.freq)
         TodoRepository(db.todos()).save(Todo("t", "할 일"))
         assertEquals("할 일", TodoRepository(db.todos()).all().first().single().title)
         db.close()

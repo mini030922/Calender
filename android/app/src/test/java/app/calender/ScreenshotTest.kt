@@ -82,12 +82,18 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "+w360dp-h640dp") fun mainSmall() = shot("main_small") { Main() }
     @Test fun mainLargeFont() { RuntimeEnvironment.setFontScale(1.5f); shot("main_large_font") { Main() } }
 
-    @Test fun editorNew() = shot("editor_new") { EditorScreen(t("", today, 23).copy(endTime = LocalTime.of(23, 59)), true, false, {}, {}, {}, autoFocus = false) }
-    @Test fun editorEdit() = shot("editor_edit") { EditorScreen(events.first { it.note.startsWith("서면") }, false, false, {}, {}, {}) }
-    @Test @Config(qualifiers = "+night") fun editorDark() = shot("editor_dark") { EditorScreen(events.first { it.title == "부산 여행" }, false, false, {}, {}, {}) }
-    @Test fun editorInvalid() = shot("editor_invalid") { EditorScreen(t("송년회", today, 19).copy(endDate = today.minusDays(1)), false, false, {}, {}, {}) }
+    @Test fun editorNew() = shot("editor_new") { EditorScreen(t("", today, 23).copy(endTime = LocalTime.of(23, 59)), true, false, { _, _ -> }, {}, {}, autoFocus = false) }
+    @Test fun editorEdit() = shot("editor_edit") { EditorScreen(events.first { it.note.startsWith("서면") }, false, false, { _, _ -> }, {}, {}) }
+    @Test @Config(qualifiers = "+night") fun editorDark() = shot("editor_dark") { EditorScreen(events.first { it.title == "부산 여행" }, false, false, { _, _ -> }, {}, {}) }
+    @Test fun editorInvalid() = shot("editor_invalid") { EditorScreen(t("송년회", today, 19).copy(endDate = today.minusDays(1)), false, false, { _, _ -> }, {}, {}) }
 
-    @Test fun editorColor() = shot("editor_color") { EditorScreen(events.first { it.title == "포트폴리오 정리" }, false, false, {}, {}, {}) }
+    private val lesson = t("알고리즘 수업", d(12, 1), 9, 0, 90).copy(color = "blue", repeat = app.calender.domain.Repeat("weekly", 1, listOf(2, 4), d(1, 21)))
+    private val job = t("스크래치 알바", d(12, 5), 13, 0, 180).copy(color = "orange", repeat = app.calender.domain.Repeat("weekly", 1, listOf(6)))
+    @Test fun editorRepeat() = shot("editor_repeat") { EditorScreen(lesson, false, false, { _, _ -> }, {}, {}) }
+    @Test fun mainRepeat() = shot("main_repeat") { CalendarScreen(EventIndex(events.take(6), listOf(lesson, job)), today, today, false, SnackbarHostState(), {}, {}, {}) }
+    @Test fun widgetSync() = widget("widget_sync", 360, 380) { PagesContent(1, today, todos, events, false, scrolls = false, note = "맞췄어요") }
+
+    @Test fun editorColor() = shot("editor_color") { EditorScreen(events.first { it.title == "포트폴리오 정리" }, false, false, { _, _ -> }, {}, {}) }
     @Test fun monthPicker() = shot("month_picker") { Backdrop { MonthPicker(YearMonth.of(2026, 10), today) {} } }
     @Test @Config(qualifiers = "+night") fun monthPickerDark() = shot("month_picker_dark") { Backdrop { MonthPicker(YearMonth.of(2026, 10), today) {} } }
     private val todos = listOf(
@@ -154,7 +160,7 @@ class ScreenshotTest {
     @Test fun widgetAgendaSmall() = widget("widget_agenda_2x2", 170, 180) { AgendaContent(today, events, false, 100, scrolls = false) }
     @Test fun widgetAgendaEmpty() = widget("widget_agenda_empty", 360, 180) { AgendaContent(today, emptyList(), false) }
     @Test @Config(qualifiers = "+night") fun widgetAgendaDark() = widget("widget_agenda_dark", 360, 380) { AgendaContent(today, events, false, 100, scrolls = false) }
-    @Test fun editorLargeFont() { RuntimeEnvironment.setFontScale(1.5f); shot("editor_large_font") { EditorScreen(events.first { it.note.startsWith("서면") }, false, false, {}, {}, {}) } }
+    @Test fun editorLargeFont() { RuntimeEnvironment.setFontScale(1.5f); shot("editor_large_font") { EditorScreen(events.first { it.note.startsWith("서면") }, false, false, { _, _ -> }, {}, {}) } }
     @Test fun widgetMonth() = widget("widget_month_4x4", 360, 380) { PagesContent(1, today, todos, events, false, scrolls = false) }
     @Test @Config(qualifiers = "+night") fun widgetMonthTranslucent() = widget("widget_month_translucent", 360, 380) { PagesContent(1, today, todos, events, false, 50, scrolls = false) }
     @Test fun widgetMonthTall() = widget("widget_month_4x5", 360, 480) { PagesContent(1, today, todos, events, false, scrolls = false) }

@@ -74,6 +74,24 @@
 - 파일 안에서는 `createdAt`, `id` 순으로 정렬합니다. 필드 순서는 `id`, `title`, `date`, `dueDate`, `done`, `doneAt`, `createdAt`, `updatedAt`, `deleted`이고 모르는 필드는 그 뒤에 이름순입니다.
 - 앱에서 끝내지 않은 것이 위, 끝낸 것이 맨 아래입니다. 끝내도 지우지 않습니다.
 
+### 2.2 반복 일정 (`data/repeats.json`)
+
+시작한 달과 상관없이 항상 필요하므로 월 파일이 아니라 `{"schemaVersion": 1, "repeats": [...]}` 파일 하나에 둡니다. 규칙만 저장하고 날짜별 회차는 앱이 계산합니다(4.1절). 0.6 이하의 앱은 이 파일을 모르며 건드리지 않습니다.
+
+일정과 같은 필드(`movedTo` 제외)에 다음을 더합니다. `date`와 `endDate`는 첫 회차입니다.
+
+| 필드 | 형식 | 규칙 |
+|---|---|---|
+| `freq` | 문자열 | `daily`, `weekly`, `monthly`, `yearly`. 모르는 값은 보존하고 표시하지 않음 |
+| `every` | 1 이상의 정수 | 간격. 격주는 `weekly`와 `2` |
+| `weekdays` | 정수 배열, 오름차순 | `weekly`의 요일. 0이 일요일. 비면 `date`의 요일. 다른 `freq`에서는 빈 배열 |
+| `until` | `YYYY-MM-DD` 또는 `null` | 회차가 시작할 수 있는 마지막 날짜, 그날 포함 |
+| `skip` | 날짜 배열, 오름차순 | 뺀 회차의 시작 날짜 |
+
+- 병합에서 `date`, `endDate`, `startTime`, `endTime`, `allDay`, `freq`, `every`, `weekdays`가 한 묶음이고 `until`은 따로 봅니다. `skip`은 양쪽에서 넣고 뺀 날짜를 모두 반영하며 충돌이 없습니다.
+- 정렬은 `createdAt`, `id` 순입니다. 필드 순서는 `id`, `title`, `date`, `endDate`, `startTime`, `endTime`, `allDay`, `freq`, `every`, `weekdays`, `until`, `skip`, `note`, `createdAt`, `updatedAt`, `deleted`이고 모르는 필드는 그 뒤에 이름순입니다.
+- 일반 일정과 반복 일정은 서로 바꿀 때 기존 기록을 삭제 표시하고 새 `id`로 만듭니다.
+
 ## 3. 직렬화
 
 UTF-8(BOM 없음), 들여쓰기 2칸, 줄바꿈 LF, 파일 끝 줄바꿈 1개. 한글과 `/`는 이스케이프하지 않습니다. 필드 순서는 `id`, `title`, `date`, `endDate`, `startTime`, `endTime`, `allDay`, `note`, `createdAt`, `updatedAt`, `deleted`, `movedTo`이고, 모르는 필드는 그 뒤에 이름순으로 둡니다. 일정은 `date`, `startTime`(`null` 먼저), `id` 순으로 정렬합니다.
@@ -83,6 +101,16 @@ UTF-8(BOM 없음), 들여쓰기 2칸, 줄바꿈 LF, 파일 끝 줄바꿈 1개. �
 - `date`부터 `endDate`까지 모든 날에 표시합니다.
 - 시간이 있는 여러 날 일정이 00:00에 끝나면 끝나는 날에는 표시하지 않습니다.
 - 하루 안의 순서는 종일, 시작 시각, `id` 순입니다. 전날부터 이어진 일정의 시작 시각은 00:00으로 봅니다.
+
+### 4.1 반복 회차
+
+- 회차의 `id`는 `반복 id@시작 날짜`이고 파일에 쓰지 않습니다. 길이는 첫 회차와 같습니다.
+- `weekly`의 간격은 일요일로 시작하는 주 단위로, `date`가 속한 주부터 셉니다.
+- `monthly`와 `yearly`에서 그 날짜가 없는 달은 마지막 날로 합니다(31일, 2월 29일).
+- 한 회차를 고치면 범위에 따라 이렇게 저장합니다. 자세한 동작은 `repeat-edit.json`을 따릅니다.
+  - 이 일정만: `skip`에 날짜를 넣고, 고친 내용은 일반 일정으로 만듭니다.
+  - 이후 모두: `until`을 전날로 하고, 고친 내용은 새 반복으로 만듭니다. 첫 회차면 모두와 같습니다.
+  - 모두: 기록을 고칩니다. 날짜를 옮겼으면 시작과 `skip`도 같은 만큼 옮깁니다.
 
 ## 5. 병합
 
@@ -124,6 +152,9 @@ UTF-8(BOM 없음), 들여쓰기 2칸, 줄바꿈 LF, 파일 끝 줄바꿈 1개. �
 |---|---|
 | `merge.json` | `input`(now, base, local, remote)과 `expected`. `remote`에서 빠진 달은 받지 않은 달, `null`은 저장소에 없는 파일 |
 | `merge-todos.json` | 리마인더 병합. 형식은 같고 `remote`의 이름은 항상 `todos` |
+| `merge-repeats.json` | 반복 일정 병합. `remote`의 이름은 항상 `repeats` |
+| `repeat.json` | 규칙과 범위, 보여야 하는 회차 |
+| `repeat-edit.json` | 한 회차를 고치거나 지웠을 때 저장할 기록 |
 | `display.json` | 날짜별로 보여야 하는 일정 `id` 순서 |
 | `sync-months.json` | 기준 달 목록과 동기화 대상 달 |
 | `serialize.json`, `serialize-expected.json` | 입력과, 바이트까지 같아야 하는 출력 파일 |

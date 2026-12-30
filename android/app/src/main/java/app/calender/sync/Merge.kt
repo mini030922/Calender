@@ -31,8 +31,8 @@ private val Rec.deleted get() = this["deleted"] == JsonPrimitive(true)
 private fun Rec.with(vararg pairs: Pair<String, JsonElement>) = JsonObject(this + pairs)
 private fun Rec.without(key: String) = JsonObject(this - key)
 
-/** 일정과 리마인더는 묶음과 파일 나누는 방법만 다르다. */
-enum class Kind(val array: String, val groups: List<Pair<String, List<String>>>, val keyOrder: List<String>) {
+/** 일정, 리마인더, 반복 일정은 묶음과 파일 나누는 방법만 다르다. sets는 양쪽에서 넣고 뺀 것을 모두 반영하는 목록 필드다. */
+enum class Kind(val array: String, val groups: List<Pair<String, List<String>>>, val keyOrder: List<String>, val sets: Set<String> = emptySet()) {
     EVENTS(
         "events", listOf("time" to listOf("date", "endDate", "startTime", "endTime", "allDay")),
         listOf("id", "title", "date", "endDate", "startTime", "endTime", "allDay", "note", "createdAt", "updatedAt", "deleted", "movedTo"),
@@ -40,11 +40,16 @@ enum class Kind(val array: String, val groups: List<Pair<String, List<String>>>,
     TODOS(
         "todos", listOf("when" to listOf("date", "dueDate"), "done" to listOf("done", "doneAt")),
         listOf("id", "title", "date", "dueDate", "done", "doneAt", "createdAt", "updatedAt", "deleted"),
+    ),
+    REPEATS(
+        "repeats", listOf("time" to listOf("date", "endDate", "startTime", "endTime", "allDay", "freq", "every", "weekdays")),
+        listOf("id", "title", "date", "endDate", "startTime", "endTime", "allDay", "freq", "every", "weekdays", "until", "skip", "note", "createdAt", "updatedAt", "deleted"),
+        setOf("skip"),
     );
 
     val special: Set<String> = groups.flatMap { it.second }.toSet() + setOf("id", "createdAt", "updatedAt", "deleted", "movedTo")
 
-    fun fileOf(rec: Rec): String = if (this == EVENTS) rec.str("date")!!.take(7) else "todos"
+    fun fileOf(rec: Rec): String = if (this == EVENTS) rec.str("date")!!.take(7) else array
 
     val order: Comparator<Rec> =
         if (name == "EVENTS") compareBy({ it.str("date") }, { it.str("startTime") ?: "" }, { it.str("id") })
@@ -52,7 +57,7 @@ enum class Kind(val array: String, val groups: List<Pair<String, List<String>>>,
 
     fun normalize(rec: Rec): Rec {
         val out = LinkedHashMap(rec)
-        if (this == EVENTS && "endDate" !in out) out["endDate"] = out.getValue("date")
+        if (this != TODOS && "endDate" !in out) out["endDate"] = out.getValue("date")
         for (k in listOf("createdAt", "updatedAt")) out[k] = JsonPrimitive(Stamp.format(Instant.parse(rec.str(k)!!)))
         return JsonObject(out)
     }
@@ -149,6 +154,12 @@ private class Merger(private val kind: Kind) {
         out["id"] = r.getValue("id")
         val singles = (b.keys + l.keys + r.keys - kind.special).sorted().map { it to listOf(it) }
         for ((name, keys) in kind.groups + singles) {
+            if (name in kind.sets) {
+                fun items(e: Rec) = (e[name] as? JsonArray).orEmpty().map { (it as JsonPrimitive).content }.toSet()
+                val sb = items(b); val sl = items(l); val sr = items(r)
+                out[name] = JsonArray((sb + sl + sr).filter { it !in sb || it in sl && it in sr }.sorted().map(::JsonPrimitive))
+                continue
+            }
             fun pick(e: Rec) = JsonObject(keys.mapNotNull { k -> e[k]?.let { k to it } }.toMap())
             val vb = pick(b); val vl = pick(l); val vr = pick(r)
             out += when {

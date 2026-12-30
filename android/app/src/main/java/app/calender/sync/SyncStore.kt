@@ -7,6 +7,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Upsert
 import app.calender.data.EventEntity
+import app.calender.data.RepeatEntity
 import app.calender.data.TodoEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -25,6 +26,9 @@ data class ConflictEntity(@PrimaryKey(autoGenerate = true) val number: Long = 0,
 interface SyncDao {
     @Query("SELECT * FROM events") suspend fun events(): List<EventEntity>
     @Query("SELECT * FROM todos") suspend fun todos(): List<TodoEntity>
+    @Query("SELECT * FROM repeats") suspend fun repeats(): List<RepeatEntity>
+    @Upsert suspend fun putRepeats(list: List<RepeatEntity>)
+    @Query("DELETE FROM repeats WHERE id = :id") suspend fun dropRepeat(id: String)
     @Upsert suspend fun putEvents(list: List<EventEntity>)
     @Upsert suspend fun putTodos(list: List<TodoEntity>)
     @Query("DELETE FROM events WHERE id = :id") suspend fun dropEvent(id: String)
@@ -40,7 +44,7 @@ interface SyncDao {
     @Insert suspend fun log(list: List<ConflictEntity>)
     @Query("DELETE FROM conflict_log WHERE number NOT IN (SELECT number FROM conflict_log ORDER BY number DESC LIMIT 100)") suspend fun trimLog()
     @Query("SELECT * FROM conflict_log ORDER BY number DESC") fun conflicts(): Flow<List<ConflictEntity>>
-    @Query("SELECT (SELECT COUNT(*) FROM events WHERE dirty = 1) + (SELECT COUNT(*) FROM todos WHERE dirty = 1)") fun pending(): Flow<Int>
+    @Query("SELECT (SELECT COUNT(*) FROM events WHERE dirty = 1) + (SELECT COUNT(*) FROM todos WHERE dirty = 1) + (SELECT COUNT(*) FROM repeats WHERE dirty = 1)") fun pending(): Flow<Int>
 
     /** 저장소를 바꾸면 기준 사본과 받아 둔 파일을 버리고 처음부터 맞춘다. 일정은 지우지 않는다. */
     @Query("DELETE FROM record_base") suspend fun clearBase()

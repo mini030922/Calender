@@ -69,6 +69,32 @@ class SyncerTest {
     private fun event(id: String, title: String = id, date: LocalDate = day) =
         Event(id, title, date, date, LocalTime.of(14, 0), LocalTime.of(15, 0), false, color = "blue", reminders = listOf(10, 60))
 
+    /** 오래전에 시작한 반복도 새 기기에 오고, 한 번 지운 것은 되돌릴 수 있다. */
+    @Test fun repeatsShare() {
+        val phone = Device(); val pc = Device()
+        val from = LocalDate.of(2026, 12, 27); val to = LocalDate.of(2027, 1, 30)
+        fun Device.list() = runBlocking { events.between(from, to).first() }.sortedBy { it.date }
+        fun Device.days() = list().map { "${it.date.monthValue}/${it.date.dayOfMonth}" }
+        fun Device.at(d: Int) = list().first { it.date == LocalDate.of(2027, 1, d) }
+        val old = event("old", "수업", LocalDate.of(2025, 3, 5))
+        phone.save(old)
+        runBlocking { phone.events.edit(old, old.copy(repeat = app.calender.domain.Repeat("weekly", 1, listOf(3)))) }
+        assertEquals(0, phone.all().size)
+        phone.sync(); pc.sync()
+        assertEquals(listOf("12/30", "1/6", "1/13", "1/20", "1/27"), pc.days())
+        runBlocking { phone.events.edit(phone.at(6), null) }
+        runBlocking { pc.at(13).let { pc.events.edit(it, it.copy(date = it.date.plusDays(1), endDate = it.date.plusDays(1))) } }
+        phone.sync(); pc.sync(); phone.sync()
+        assertEquals(listOf("12/30", "1/14", "1/20", "1/27"), phone.days()); assertEquals(phone.days(), pc.days())
+        val undo = runBlocking { phone.events.edit(phone.at(20), null, app.calender.domain.Scope.AFTER) }
+        assertEquals(listOf("12/30", "1/14"), phone.days())
+        runBlocking { undo() }
+        assertEquals(listOf("12/30", "1/14", "1/20", "1/27"), phone.days())
+        phone.sync(); pc.sync()
+        assertEquals(0, phone.pending() + pc.pending())
+        val commits = remote.commits; phone.sync(); pc.sync(); assertEquals(commits, remote.commits)
+    }
+
     @Test fun twoDevicesShareEverything() {
         val phone = Device(); val pc = Device()
         phone.save(event("a", "치과"))

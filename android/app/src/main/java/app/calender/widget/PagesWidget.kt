@@ -63,10 +63,15 @@ import app.calender.domain.on
 import app.calender.domain.overdue
 import app.calender.domain.timeOn
 import app.calender.domain.titleOrDefault
+import app.calender.syncCenter
 import app.calender.todos
 import app.calender.ui.EventColor
 import app.calender.ui.labelColor
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 
 /** 1쪽은 오늘의 일정과 리마인더, 2쪽은 월간 달력. 홈 화면 위젯은 옆으로 넘길 수 없어서 아래 탭을 눌러 바꾼다. */
@@ -82,7 +87,8 @@ class PagesWidget : GlanceAppWidget() {
             val version by Widgets.settings.collectAsState()
             val events by remember(today) { monthEvents(context, today) }.collectAsState(firstEvents)
             val todos by remember { context.todos.all() }.collectAsState(firstTodos)
-            PagesContent(remember(version) { Widgets.page(context, widgetId) }, today, todos, events, DateFormat.is24HourFormat(context), widgetOpacity(id))
+            val note by Widgets.syncNote.collectAsState()
+            PagesContent(remember(version) { Widgets.page(context, widgetId) }, today, todos, events, DateFormat.is24HourFormat(context), widgetOpacity(id), note = note)
         }
     }
 }
@@ -120,15 +126,45 @@ class ToggleTodo : ActionCallback {
     }
 }
 
+/** 앱을 열지 않고 바로 맞춘다. 오래 걸리면 뒤에서 이어서 한다. */
+class SyncNow : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        if (Widgets.syncNote.value != null) return
+        val center = context.syncCenter
+        try {
+            if (!center.state.value.connected) Widgets.syncNote.value = "앱에서 연결 필요" else {
+                Widgets.syncNote.value = "맞추는 중"
+                PagesWidget().update(context, glanceId)
+                val ok = withTimeoutOrNull(6_000) { center.run() }
+                if (ok == null) center.soon(0)
+                Widgets.syncNote.value = when (ok) { true -> "맞췄어요"; false -> "맞추지 못했어요"; null -> "계속 맞추는 중" }
+            }
+            PagesWidget().update(context, glanceId)
+            delay(2_500)
+        } finally {
+            Widgets.syncNote.value = null
+            withContext(NonCancellable) { PagesWidget().update(context, glanceId) }
+        }
+    }
+}
+
+@Composable
+fun SyncButton(note: String?) {
+    if (note != null) Text(note, style = text(14.sp, WidgetColor.sub), maxLines = 1)
+    Box(GlanceModifier.size(48.dp).clickable(actionRunCallback<SyncNow>()), contentAlignment = Alignment.Center) {
+        Image(ImageProvider(R.drawable.ic_sync), "동기화", GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(if (note == null) WidgetColor.sub else WidgetColor.accent))
+    }
+}
+
 private val TabsHeight = 44.dp
 
 @Composable
-fun PagesContent(page: Int, today: LocalDate, todos: List<Todo>, events: List<Event>, is24: Boolean, opacity: Int = 100, scrolls: Boolean = true) {
+fun PagesContent(page: Int, today: LocalDate, todos: List<Todo>, events: List<Event>, is24: Boolean, opacity: Int = 100, scrolls: Boolean = true, note: String? = null) {
     val size = LocalSize.current
     Column(GlanceModifier.widgetSurface(opacity)) {
         Box(GlanceModifier.fillMaxWidth().defaultWeight()) {
-            if (page == 0) TodayPage(today, events.on(today), todos.forToday(today), is24, scrolls)
-            else CompositionLocalProvider(LocalSize provides DpSize(size.width, size.height - TabsHeight)) { MonthBody(today, events) }
+            if (page == 0) TodayPage(today, events.on(today), todos.forToday(today), is24, scrolls, note)
+            else CompositionLocalProvider(LocalSize provides DpSize(size.width, size.height - TabsHeight)) { MonthBody(today, events, note) }
         }
         Row(GlanceModifier.fillMaxWidth().height(TabsHeight).padding(horizontal = 12.dp)) {
             PageTab("오늘", 0, page)
@@ -159,7 +195,7 @@ private sealed interface TodayLine {
 }
 
 @Composable
-private fun TodayPage(today: LocalDate, events: List<Event>, todos: List<Todo>, is24: Boolean, scrolls: Boolean) {
+private fun TodayPage(today: LocalDate, events: List<Event>, todos: List<Todo>, is24: Boolean, scrolls: Boolean, note: String?) {
     val context = LocalContext.current
     val lines = buildList {
         add(TodayLine.Section("일정", events = true))
@@ -169,12 +205,13 @@ private fun TodayPage(today: LocalDate, events: List<Event>, todos: List<Todo>, 
     }
     Column(GlanceModifier.fillMaxSize()) {
         Row(
-            GlanceModifier.fillMaxWidth().height(48.dp).padding(start = 18.dp, end = 18.dp, top = 6.dp).opens(context, today),
+            GlanceModifier.fillMaxWidth().height(48.dp).padding(start = 18.dp, end = 6.dp, top = 6.dp).opens(context, today),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("${today.dayOfMonth}일", style = text(28.sp, WidgetColor.ink, FontWeight.Bold), maxLines = 1)
             Spacer(GlanceModifier.width(8.dp))
             Text(today.dayOfWeek.long(), GlanceModifier.defaultWeight(), style = text(18.sp, WidgetColor.day(today.dayOfWeek.value % 7, WidgetColor.sub)), maxLines = 1)
+            SyncButton(note)
         }
         if (scrolls) LazyColumn(GlanceModifier.fillMaxSize()) { items(lines) { TodayRow(it, today, is24) } }
         else Column(GlanceModifier.fillMaxSize()) { lines.take(10).forEach { TodayRow(it, today, is24) } }

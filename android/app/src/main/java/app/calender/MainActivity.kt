@@ -37,11 +37,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.calender.domain.Event
+import app.calender.domain.Scope
 import app.calender.reminder.Reminders
 import app.calender.ui.BottomTabs
 import app.calender.ui.CalendarScreen
@@ -69,8 +72,8 @@ class MainActivity : ComponentActivity() {
     }
 
     /** 알림을 맞춘 일정을 저장할 때만 권한을 묻는다. */
-    private fun save(event: Event) {
-        model.save(event)
+    private fun save(event: Event, scope: Scope) {
+        model.save(event, scope)
         if (event.reminders.isEmpty() || Reminders.allowed(this)) return
         if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) else model.notificationsOff.value = true
     }
@@ -111,7 +114,7 @@ class MainActivity : ComponentActivity() {
                     }
                     BottomTabs(tab, { model.tab.value = it }, Modifier.background(palette.bg).navigationBarsPadding())
                 }
-                Overlay(editing) { e -> EditorScreen(e.event, e.isNew, is24, ::save, { model.delete(e.event) }, model::close) }
+                Overlay(editing) { e -> EditorScreen(e.event, e.isNew, is24, ::save, { model.delete(e.event, it) }, model::close) }
                 Overlay(editingTodo) { e -> TodoEditor(e.todo, e.isNew, today, model::saveTodo, { model.deleteTodo(e.todo) }, model::closeTodo) }
                 Overlay(if (showSettings) Unit else null) {
                     val pending by syncCenter.pending.collectAsStateWithLifecycle(0)
@@ -146,6 +149,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         Widgets.scheduleDayChange(this)
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { syncCenter.watch() } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -157,7 +161,6 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         model.refreshToday()
         syncCenter.schedulePeriodic()
-        lifecycleScope.launch { syncCenter.run(manual = false) }
         lifecycleScope.launch { updater.checkDaily() }
     }
 

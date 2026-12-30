@@ -25,6 +25,9 @@ object Widgets {
     /** 설정이 바뀔 때마다 커져서 떠 있는 위젯이 값을 다시 읽게 한다. */
     val settings = MutableStateFlow(0)
 
+    /** 위젯의 동기화 버튼을 누른 뒤 잠시 보여 주는 말. */
+    val syncNote = MutableStateFlow<String?>(null)
+
     private const val DEFAULT_OPACITY = 85
     private fun prefs(context: Context) = context.getSharedPreferences("widgets", Context.MODE_PRIVATE)
 

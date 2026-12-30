@@ -54,6 +54,9 @@ public class WidgetDrawsTest {
         AppWidgetHostView pages = bind("app.calender.widget.MonthWidgetReceiver");
         waitFor(pages, "위젯확인");
         waitFor(pages, "할일확인");
+        // 연결하지 않은 앱에서는 동기화 버튼이 연결하라고 알려 준다.
+        inst.runOnMainSync(() -> assertTrue("동기화 버튼", click(pages, "동기화")));
+        waitFor(pages, "앱에서 연결 필요");
         inst.runOnMainSync(() -> assertTrue("캘린더 탭", click(pages, "달력")));
         waitFor(pages, month);
     }

@@ -20,6 +20,10 @@ data class Event(
     /** 시작 몇 분 전에 알릴지. 종일 일정은 시작 날짜 오전 9시를 기준으로 한다. */
     val reminders: List<Int> = emptyList(),
     val updatedAt: Instant = Instant.EPOCH,
+    /** 반복 규칙. 저장된 반복 일정과 거기서 계산한 회차에 있다. */
+    val repeat: Repeat? = null,
+    /** 반복 일정의 한 회차면 원래 기록의 id. */
+    val seriesId: String? = null,
 ) {
     /** 00:00에 끝나는 일정은 끝나는 날에 표시하지 않는다. */
     val lastVisibleDay: LocalDate

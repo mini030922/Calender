@@ -16,6 +16,7 @@ import app.calender.reminder.Reminders
 import app.calender.syncCenter
 import app.calender.widget.Widgets
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.Instant
@@ -63,11 +64,21 @@ class SyncCenter(private val context: Context, db: CalendarDb) {
     /** 사용자가 새 토큰을 넣어야 풀리는 문제면 자동으로는 다시 시도하지 않는다. */
     private val stopped get() = prefs.getBoolean("stopped", false)
 
-    suspend fun run(manual: Boolean = true): Boolean {
+    /** 화면을 보는 동안의 잦은 확인. 바뀐 것이 없으면 화면에 아무 표시도 하지 않고, 잠깐 끊긴 것은 넘어간다. */
+    suspend fun watch() {
+        while (true) {
+            if (System.currentTimeMillis() >= retryAt) run(manual = false, quiet = true)
+            delay(WATCH)
+        }
+    }
+
+    @Volatile private var retryAt = 0L
+
+    suspend fun run(manual: Boolean = true, quiet: Boolean = false): Boolean {
         val repo = state.value.repo ?: return false
         if (stopped && !manual) return false
         val token = vault.load() ?: return fail(RemoteError.Unauthorized())
-        state.value = state.value.copy(running = true)
+        if (!quiet) state.value = state.value.copy(running = true)
         return try {
             val centers = setOf(YearMonth.now(), viewed)
             val outcome = syncer.sync(GitHubStore(repo, token), centers)
@@ -79,6 +90,10 @@ class SyncCenter(private val context: Context, db: CalendarDb) {
             if (outcome.changed) { Reminders.sync(context); Widgets.refresh(context) }
             true
         } catch (e: RemoteError) {
+            val recent = state.value.last?.let { it > Instant.now().minusSeconds(300) } == true
+            if (quiet && e is RemoteError.Offline && recent) return false
+            // 서버가 거절하면 잦은 확인을 잠시 쉰다.
+            if (e !is RemoteError.Offline) retryAt = System.currentTimeMillis() + 5 * 60_000
             fail(e)
         } catch (e: CancellationException) {
             state.value = state.value.copy(running = false)
@@ -117,6 +132,7 @@ class SyncCenter(private val context: Context, db: CalendarDb) {
     }
 
     private companion object {
+        const val WATCH = 30_000L
         const val SOON = "sync-soon"
         const val PERIODIC = "sync-periodic"
         val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()

@@ -42,7 +42,7 @@ fun shownLanes(segments: List<Segment>, max: Int): Int = if (max > 1 && segments
 fun hiddenOn(segments: List<Segment>, col: Int, shown: Int): Int = segments.count { it.lane >= shown && col in it.startCol..it.endCol }
 
 /** 날짜 조회용 메모리 인덱스. 월 화면은 전체 일정을 훑지 않는다. */
-class EventIndex(events: List<Event>) {
+class EventIndex(events: List<Event>, private val series: List<Event> = emptyList()) {
     private val byMonth: Map<YearMonth, List<Event>> = buildMap<YearMonth, MutableList<Event>> {
         for (e in events) {
             if (e.deleted) continue
@@ -52,9 +52,10 @@ class EventIndex(events: List<Event>) {
         }
     }
 
-    fun on(day: LocalDate): List<Event> = byMonth[YearMonth.from(day)].orEmpty().on(day)
+    fun on(day: LocalDate): List<Event> = (byMonth[YearMonth.from(day)].orEmpty() + series.flatMap { it.occurrences(day, day) }).on(day)
 
     /** 앞뒤 달 날짜까지 보이는 월 화면에 필요한 일정. */
     fun around(month: YearMonth): List<Event> =
-        listOf(month.minusMonths(1), month, month.plusMonths(1)).flatMap { byMonth[it].orEmpty() }.distinctBy { it.id }
+        listOf(month.minusMonths(1), month, month.plusMonths(1)).flatMap { byMonth[it].orEmpty() }.distinctBy { it.id } +
+            series.flatMap { it.occurrences(month.minusMonths(1).atDay(1), month.plusMonths(1).atEndOfMonth()) }
 }

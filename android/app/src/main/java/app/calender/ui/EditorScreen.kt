@@ -34,6 +34,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -63,10 +64,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.calender.R
 import app.calender.domain.Event
+import app.calender.domain.Repeat
+import app.calender.domain.Scope
+import app.calender.domain.WEEKDAYS
 import app.calender.domain.label
 import app.calender.domain.reminderChoices
 import app.calender.domain.reminderLabel
 import app.calender.domain.short
+import app.calender.domain.weekday
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -74,7 +79,7 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 
-private enum class Picker { StartDate, StartTime, EndDate, EndTime, Reminders }
+private enum class Picker { StartDate, StartTime, EndDate, EndTime, Reminders, Repeat, Until }
 
 private val Event.start: LocalDateTime get() = date.atTime(startTime ?: LocalTime.MIDNIGHT)
 private val Event.end: LocalDateTime get() = endDate.atTime(endTime ?: LocalTime.MIDNIGHT)
@@ -89,14 +94,79 @@ private fun Event.moveStart(to: LocalDateTime): Event {
     return copy(date = to.toLocalDate(), startTime = to.toLocalTime(), endDate = newEnd.toLocalDate(), endTime = newEnd.toLocalTime())
 }
 
+/** 반복 요일이 하나면 시작 날짜를 따라간다. */
+private fun Event.followDay(before: LocalDate): Event {
+    val r = repeat ?: return this
+    return if (r.freq == "weekly" && r.weekdays == listOf(before.weekday)) copy(repeat = r.copy(weekdays = listOf(date.weekday))) else this
+}
+
+@Composable
+private fun WeekdayRow(chosen: List<Int>, onChange: (List<Int>) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        WEEKDAYS.forEachIndexed { d, name ->
+            val on = d in chosen
+            Box(
+                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(if (on) palette.accent else palette.surface)
+                    .toggleable(on, role = Role.Checkbox) { onChange(if (it) (chosen + d).sorted() else chosen - d) }.semantics { contentDescription = "${name}요일" },
+                contentAlignment = Alignment.Center,
+            ) { Text(name, color = if (on) palette.onAccent else palette.ink, style = Type.bodyStrong) }
+        }
+    }
+}
+
+@Composable
+private fun RepeatDialog(now: Repeat?, date: LocalDate, onClose: () -> Unit, onPick: (Repeat?) -> Unit) {
+    val choices = listOf("안 함" to null, "매일" to ("daily" to 1), "매주" to ("weekly" to 1), "격주" to ("weekly" to 2), "매월" to ("monthly" to 1), "매년" to ("yearly" to 1))
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("반복", style = Type.heading) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                choices.forEach { (name, rule) ->
+                    val on = rule == now?.let { it.freq to it.every }
+                    Row(
+                        Modifier.fillMaxWidth().height(48.dp).selectable(on, role = Role.RadioButton) {
+                            onPick(rule?.let { (freq, every) ->
+                                val days = if (freq == "weekly") now?.weekdays?.ifEmpty { null } ?: listOf(date.weekday) else emptyList()
+                                Repeat(freq, every, days, now?.until, now?.skip.orEmpty())
+                            })
+                            onClose()
+                        },
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        RadioButton(on, onClick = null)
+                        Text(name, color = palette.ink, style = Type.body)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("닫기") } },
+    )
+}
+
+/** 반복 방법을 바꿨으면 한 회차만 바꿀 수는 없다. */
+@Composable
+private fun ScopeDialog(one: Boolean, onClose: () -> Unit, onPick: (Scope) -> Unit) = AlertDialog(
+    onDismissRequest = onClose,
+    title = { Text("어디까지 바꿀까요?", style = Type.heading) },
+    text = {
+        Column {
+            listOfNotNull(("이 일정만" to Scope.ONE).takeIf { one }, "이후 모두" to Scope.AFTER, "모두" to Scope.ALL).forEach { (name, scope) ->
+                Box(Modifier.fillMaxWidth().height(52.dp).clickable(role = Role.Button) { onPick(scope) }, contentAlignment = Alignment.CenterStart) { Text(name, color = palette.ink, style = Type.bodyStrong) }
+            }
+        }
+    },
+    confirmButton = { TextButton(onClick = onClose) { Text("취소") } },
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditorScreen(
     initial: Event,
     isNew: Boolean,
     is24: Boolean,
-    onSave: (Event) -> Unit,
-    onDelete: () -> Unit,
+    onSave: (Event, Scope) -> Unit,
+    onDelete: (Scope) -> Unit,
     onClose: () -> Unit,
     autoFocus: Boolean = isNew,
 ) {
@@ -107,7 +177,13 @@ fun EditorScreen(
     // 직접 고르기 전까지는 제목을 보고 라벨을 추천한다.
     var labelPicked by remember { mutableStateOf(!isNew) }
     var confirmClose by remember { mutableStateOf(false) }
-    val valid = if (draft.allDay) draft.endDate >= draft.date else draft.end >= draft.start
+    val timesValid = if (draft.allDay) draft.endDate >= draft.date else draft.end >= draft.start
+    val rule = draft.repeat
+    val untilValid = rule?.until == null || rule.until >= draft.date
+    val valid = timesValid && untilValid && !(rule?.freq == "weekly" && rule.weekdays.isEmpty())
+    // 반복 일정의 회차면 저장하거나 지울 때 어디까지 바꿀지 묻는다.
+    var asking by remember { mutableStateOf<((Scope) -> Unit)?>(null) }
+    var askOne by remember { mutableStateOf(true) }
     val close = { if (draft != initial) confirmClose = true else onClose() }
     BackHandler(onBack = close)
 
@@ -116,7 +192,12 @@ fun EditorScreen(
         Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 8.dp, end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = close) { Icon(painterResource(R.drawable.ic_close), "닫기", tint = palette.ink) }
             Spacer(Modifier.weight(1f))
-            Button(onClick = { onSave(draft) }, enabled = valid) { Text("저장", style = Type.bodyStrong) }
+            Button(onClick = {
+                if (initial.seriesId == null) onSave(draft, Scope.ONE) else {
+                    askOne = initial.repeat!!.sameRule(rule)
+                    asking = { onSave(draft, it) }
+                }
+            }, enabled = valid) { Text("저장", style = Type.bodyStrong) }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             val focus = remember { FocusRequester() }
@@ -138,8 +219,22 @@ fun EditorScreen(
                 Switch(draft.allDay, onCheckedChange = null)
             }
             WhenRow("시작", draft.date, draft.startTime, is24, true, { picker = Picker.StartDate }, { picker = Picker.StartTime })
-            WhenRow("종료", draft.endDate, draft.endTime, is24, valid, { picker = Picker.EndDate }, { picker = Picker.EndTime })
-            if (!valid) Text("종료가 시작보다 빨라요. 종료를 바꿔 주세요.", Modifier.padding(bottom = 8.dp), color = palette.sunday, style = Type.label)
+            WhenRow("종료", draft.endDate, draft.endTime, is24, timesValid, { picker = Picker.EndDate }, { picker = Picker.EndTime })
+            if (!timesValid) Text("종료가 시작보다 빨라요. 종료를 바꿔 주세요.", Modifier.padding(bottom = 8.dp), color = palette.sunday, style = Type.label)
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("반복", Modifier.weight(1f), color = palette.ink, style = Type.body)
+                ValueChip(rule?.copy(until = null)?.label(draft.date) ?: "안 함", true) { picker = Picker.Repeat }
+            }
+            if (rule?.freq == "weekly") WeekdayRow(rule.weekdays) { draft = draft.copy(repeat = rule.copy(weekdays = it)) }
+            if (rule != null) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("반복 종료", Modifier.weight(1f), color = palette.ink, style = Type.body)
+                    ValueChip(rule.until?.let { "${it.year}년 ${it.short()}" } ?: "계속", untilValid) { picker = Picker.Until }
+                    if (rule.until != null) IconButton(onClick = { draft = draft.copy(repeat = rule.copy(until = null)) }) { Icon(painterResource(R.drawable.ic_close), "반복 종료 없애기", Modifier.size(20.dp), tint = palette.sub) }
+                }
+                if (!untilValid) Text("반복이 끝나는 날이 시작보다 빨라요.", Modifier.padding(bottom = 8.dp), color = palette.sunday, style = Type.label)
+                if (rule.freq == "weekly" && rule.weekdays.isEmpty()) Text("반복할 요일을 골라 주세요.", Modifier.padding(bottom = 8.dp), color = palette.sunday, style = Type.label)
+            }
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("알림", Modifier.weight(1f), color = palette.ink, style = Type.body)
                 val first = draft.reminders.minOrNull()
@@ -154,19 +249,22 @@ fun EditorScreen(
             HorizontalDivider(Modifier.padding(top = 8.dp), color = palette.line)
             PlainField(draft.note, { draft = draft.copy(note = it) }, "메모", Type.body, Modifier.padding(vertical = 20.dp), singleLine = false, minHeight = 72.dp)
             if (!isNew) {
-                TextButton(onClick = onDelete, Modifier.offset(x = (-12).dp)) { Text("일정 삭제", color = palette.sunday, style = Type.bodyStrong) }
+                TextButton(onClick = { if (initial.seriesId == null) onDelete(Scope.ONE) else { askOne = true; asking = onDelete } }, Modifier.offset(x = (-12).dp)) { Text("일정 삭제", color = palette.sunday, style = Type.bodyStrong) }
             }
         }
     } }
 
     when (picker) {
-        Picker.StartDate -> DateDialog(draft.date, { picker = null }) { draft = draft.moveStart(it.atTime(draft.startTime ?: LocalTime.MIDNIGHT)) }
+        Picker.StartDate -> DateDialog(draft.date, { picker = null }) { draft = draft.moveStart(it.atTime(draft.startTime ?: LocalTime.MIDNIGHT)).followDay(draft.date) }
         Picker.EndDate -> DateDialog(draft.endDate, { picker = null }) { draft = draft.copy(endDate = it) }
         Picker.StartTime -> TimeDialog(draft.startTime ?: times.first, is24, { picker = null }) { draft = draft.moveStart(draft.date.atTime(it)) }
         Picker.EndTime -> TimeDialog(draft.endTime ?: times.second, is24, { picker = null }) { draft = draft.copy(endTime = it) }
         Picker.Reminders -> ReminderDialog(draft.reminders, draft.allDay, { picker = null }) { draft = draft.copy(reminders = it) }
+        Picker.Repeat -> RepeatDialog(rule, draft.date, { picker = null }) { draft = draft.copy(repeat = it) }
+        Picker.Until -> DateDialog(rule?.until ?: draft.date.plusMonths(3), { picker = null }) { draft = draft.copy(repeat = rule?.copy(until = it)) }
         null -> {}
     }
+    asking?.let { apply -> ScopeDialog(askOne, { asking = null }) { asking = null; apply(it) } }
     if (confirmClose) AlertDialog(
         onDismissRequest = { confirmClose = false },
         title = { Text("저장하지 않고 닫을까요?", style = Type.heading) },

@@ -2,6 +2,8 @@ package app.calender.sync
 
 import androidx.room.withTransaction
 import app.calender.data.CalendarDb
+import app.calender.data.RepeatEntity
+import app.calender.data.recordOf
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -13,7 +15,9 @@ import kotlinx.serialization.json.jsonObject
 import java.time.Instant
 import java.time.YearMonth
 
+/** 파일 하나에 모두 들어 있는 종류. */
 private const val TODO_FILE = "todos"
+private const val REPEAT_FILE = "repeats"
 private fun path(name: String) = "data/$name.json"
 
 /** 받기, 병합, 올리기를 한 번 수행한다. 순서는 SPEC.md 5절을 따른다. */
@@ -47,6 +51,8 @@ class Syncer(private val db: CalendarDb, private val now: () -> Instant = Instan
 
         val events = dao.events()
         val todos = dao.todos()
+        val repeats = dao.repeats()
+        val repeatBase = dao.base(Kind.REPEATS.array).map { Json.parseToJsonElement(it.json).jsonObject }
         val eventBase = dao.base(Kind.EVENTS.array).map { Json.parseToJsonElement(it.json).jsonObject }
         val todoBase = dao.base(Kind.TODOS.array).map { Json.parseToJsonElement(it.json).jsonObject }
         val baseMonths = eventBase.associate { it.str("id") to it.str("date")!!.take(7) }
@@ -65,9 +71,11 @@ class Syncer(private val db: CalendarDb, private val now: () -> Instant = Instan
             eventMerge = merge(Kind.EVENTS, now(), eventBase, eventRecords, files)
         }
         val todoMerge = merge(Kind.TODOS, now(), todoBase, todos.map { it.toRecord() }, mapOf(TODO_FILE to load(remote, snapshot, TODO_FILE)))
+        val repeatMerge = merge(Kind.REPEATS, now(), repeatBase, repeats.map(::recordOf), mapOf(REPEAT_FILE to load(remote, snapshot, REPEAT_FILE)))
 
         val upload = eventMerge.push.map { (m, f) -> path(m) to Kind.EVENTS.serialize(f) }.toMap() +
-            todoMerge.push.map { (m, f) -> path(m) to Kind.TODOS.serialize(f) }
+            todoMerge.push.map { (m, f) -> path(m) to Kind.TODOS.serialize(f) } +
+            repeatMerge.push.map { (m, f) -> path(m) to Kind.REPEATS.serialize(f) }
         if (upload.isNotEmpty()) {
             val after = remote.commit(snapshot, upload, "일정 동기화")
             latest = after
@@ -93,13 +101,24 @@ class Syncer(private val db: CalendarDb, private val now: () -> Instant = Instan
                 val dropTodos = todosThen.keys.filter { it !in todoMerge.local && todosNow[it] == todosThen[it] }
                 dropTodos.forEach { dao.dropTodo(it) }
 
+                val repeatsNow = dao.repeats().associateBy { it.id }
+                val repeatsThen = repeats.associateBy { it.id }
+                val putRepeats = repeatMerge.local.filter { (id, r) ->
+                    val row = repeatsNow[id]
+                    id !in repeatMerge.held && row == repeatsThen[id] && (row == null || row.dirty || recordOf(row) != r)
+                }.map { (id, r) -> RepeatEntity(id, r.toString(), r["deleted"] == JsonPrimitive(true), dirty = false) }
+                dao.putRepeats(putRepeats)
+                val dropRepeats = repeatsThen.keys.filter { it !in repeatMerge.local && repeatsNow[it] == repeatsThen[it] }
+                dropRepeats.forEach { dao.dropRepeat(it) }
+
+                saveBase(Kind.REPEATS, repeatBase, repeatMerge) { it }
                 saveBase(Kind.EVENTS, eventBase, eventMerge) { it.toEvent().toRecord() }
                 saveBase(Kind.TODOS, todoBase, todoMerge) { it.toTodo().toRecord() }
-                saveConflicts(eventMerge, todoMerge)
-                changed = putEvents.isNotEmpty() || dropEvents.isNotEmpty() || putTodos.isNotEmpty() || dropTodos.isNotEmpty()
+                saveConflicts(eventMerge, todoMerge, repeatMerge)
+                changed = putEvents.isNotEmpty() || dropEvents.isNotEmpty() || putTodos.isNotEmpty() || dropTodos.isNotEmpty() || putRepeats.isNotEmpty() || dropRepeats.isNotEmpty()
             }
         }
-        return Outcome(changed, eventMerge.blocked + todoMerge.blocked)
+        return Outcome(changed, eventMerge.blocked + todoMerge.blocked + repeatMerge.blocked)
     }
 
     private suspend fun saveBase(kind: Kind, old: List<Rec>, merged: MergeResult, clean: (Rec) -> Rec) {
@@ -131,6 +150,7 @@ class Syncer(private val db: CalendarDb, private val now: () -> Instant = Instan
         for (kind in Kind.entries) (file[kind.array] as? kotlinx.serialization.json.JsonArray)?.forEach {
             val r = kind.normalize(it.jsonObject)
             requireNotNull(r.str("id"))
+            if (kind == Kind.REPEATS) r.toSeries()
             if (kind == Kind.EVENTS) { YearMonth.parse(kind.fileOf(r)); java.time.LocalDate.parse(r.str("date")); java.time.LocalDate.parse(r.str("endDate")) }
         }
         require(Kind.entries.any { it.array in file })

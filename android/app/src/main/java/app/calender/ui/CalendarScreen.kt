@@ -185,7 +185,8 @@ private fun EventRow(event: Event, day: LocalDate, is24: Boolean, onClick: () ->
         Box(Modifier.padding(top = 7.dp).size(10.dp).background(EventColor.of(event.color).shade.dot, CircleShape))
         Column(Modifier.weight(1f)) {
             Text(event.titleOrDefault(), color = palette.ink, style = Type.bodyStrong, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (event.note.isNotBlank()) Text(event.note.lineSequence().first(), color = palette.sub, style = Type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val more = listOfNotNull(event.repeat?.label(event.date), event.note.lineSequence().first().takeIf { it.isNotBlank() }).joinToString(", ")
+            if (more.isNotEmpty()) Text(more, color = palette.sub, style = Type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

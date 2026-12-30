@@ -29,9 +29,18 @@ interface EventDao {
 
     @Upsert
     suspend fun put(event: EventEntity)
+
+    @Query("SELECT * FROM repeats WHERE deleted = 0")
+    fun liveRepeats(): Flow<List<RepeatEntity>>
+
+    @Query("SELECT * FROM repeats WHERE id = :id")
+    suspend fun findRepeat(id: String): RepeatEntity?
+
+    @Upsert
+    suspend fun putRepeat(repeat: RepeatEntity)
 }
 
-@Database(entities = [EventEntity::class, TodoEntity::class, BaseEntity::class, FileEntity::class, ConflictEntity::class], version = 4)
+@Database(entities = [EventEntity::class, TodoEntity::class, RepeatEntity::class, BaseEntity::class, FileEntity::class, ConflictEntity::class], version = 5)
 abstract class CalendarDb : RoomDatabase() {
     abstract fun events(): EventDao
     abstract fun todos(): TodoDao
@@ -53,6 +62,7 @@ abstract class CalendarDb : RoomDatabase() {
                 "CREATE TABLE IF NOT EXISTS conflict_log (number INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, at TEXT NOT NULL, title TEXT NOT NULL, " +
                     "field TEXT NOT NULL, kept TEXT NOT NULL, lost TEXT NOT NULL)",
             ),
+            migration(4, "CREATE TABLE IF NOT EXISTS repeats (id TEXT NOT NULL, json TEXT NOT NULL, deleted INTEGER NOT NULL, dirty INTEGER NOT NULL, PRIMARY KEY(id))"),
         )
 
         private fun migration(from: Int, vararg statements: String) = object : Migration(from, from + 1) {

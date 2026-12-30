@@ -58,7 +58,7 @@ private val Side = 8.dp
 private val LaneHeight = 16.dp
 
 @Composable
-fun MonthBody(today: LocalDate, events: List<Event>) {
+fun MonthBody(today: LocalDate, events: List<Event>, note: String? = null) {
     val context = LocalContext.current
     val month = YearMonth.from(today)
     val weeks = weeksOf(month)
@@ -71,6 +71,7 @@ fun MonthBody(today: LocalDate, events: List<Event>) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("${month.monthValue}월", GlanceModifier.defaultWeight(), style = text(28.sp, WidgetColor.ink, FontWeight.Bold), maxLines = 1)
+            SyncButton(note)
             AddButton(today)
         }
         Row(GlanceModifier.fillMaxWidth().height(Weekdays).padding(horizontal = Side)) {

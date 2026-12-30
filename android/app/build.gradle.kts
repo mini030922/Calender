@@ -4,6 +4,8 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val appVersion = rootProject.file("../VERSION").readText().trim()
+
 android {
     namespace = "app.calender"
     compileSdk {
@@ -14,8 +16,8 @@ android {
         applicationId = "io.github.mini030922.calender"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.5.1"
+        versionCode = appVersion.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10000 + b * 100 + c }
+        versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

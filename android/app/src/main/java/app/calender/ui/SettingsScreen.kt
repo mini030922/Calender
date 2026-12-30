@@ -50,6 +50,7 @@ import app.calender.domain.short
 import app.calender.domain.relativeDay
 import app.calender.sync.ConflictEntity
 import app.calender.sync.SyncState
+import app.calender.update.UpdateState
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -60,19 +61,45 @@ private const val DEFAULT_REPO = "mini030922/Calender_data"
 fun SettingsScreen(
     state: SyncState, pending: Int, conflicts: List<ConflictEntity>, is24: Boolean,
     onConnect: (repo: String, token: String) -> Unit, onSync: () -> Unit, onDisconnect: () -> Unit, onOpenTokenPage: () -> Unit, onClose: () -> Unit,
+    update: UpdateState = UpdateState(""), onCheckUpdate: () -> Unit = {}, onInstallUpdate: () -> Unit = {},
 ) {
     BackHandler(onBack = onClose)
     Surface(Modifier.fillMaxSize(), color = palette.bg) {
         Column(Modifier.systemBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_close), "닫기", tint = palette.ink) }
-                Text("동기화", Modifier.padding(start = 4.dp).semantics { heading() }, color = palette.ink, style = Type.heading)
+                Text("설정", Modifier.padding(start = 4.dp).semantics { heading() }, color = palette.ink, style = Type.heading)
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (update.available != null) {
+                    Update(update, onCheckUpdate, onInstallUpdate)
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp), color = palette.line)
+                }
+                Text("동기화", Modifier.semantics { heading() }, color = palette.ink, style = Type.heading)
                 if (state.connected) Connected(state, pending, is24, onSync, onDisconnect, onConnect) else Connect(state, onConnect, onOpenTokenPage)
                 if (conflicts.isNotEmpty()) Conflicts(conflicts)
+                if (update.available == null) {
+                    HorizontalDivider(Modifier.padding(top = 12.dp), color = palette.line)
+                    Update(update, onCheckUpdate, onInstallUpdate)
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun Update(state: UpdateState, onCheck: () -> Unit, onInstall: () -> Unit) {
+    Text(state.available?.let { "새 버전 ${it.version}" } ?: "앱 정보", Modifier.padding(top = 4.dp).semantics { heading() }, color = palette.ink, style = Type.heading)
+    Info("지금 버전", state.version)
+    state.error?.let { Text(it, color = palette.sunday, style = Type.label) }
+    if (state.available != null) {
+        if (state.available.notes.isNotEmpty()) Text(state.available.notes, color = palette.ink, style = Type.label)
+        Button(onClick = onInstall, Modifier.fillMaxWidth().height(48.dp), enabled = state.progress == null) {
+            Text(state.progress?.let { "내려받는 중 $it%" } ?: "업데이트", style = Type.bodyStrong)
+        }
+    } else {
+        if (state.checked && state.error == null && !state.checking) Text("최신 버전이에요", color = palette.sub, style = Type.label)
+        TextButton(onClick = onCheck, Modifier.offset(x = (-12).dp).padding(bottom = 16.dp), enabled = !state.checking) { Text(if (state.checking) "확인하는 중" else "업데이트 확인", style = Type.bodyStrong) }
     }
 }
 
@@ -152,13 +179,13 @@ private fun Field(name: String, value: String, onChange: (String) -> Unit, secre
     )
 }
 
-/** 상단의 설정 버튼. 확인할 문제가 있으면 점을 붙인다. */
+/** 상단의 설정 버튼. 확인할 문제가 있으면 빨간 점, 새 버전이 있으면 초록 점을 붙인다. */
 @Composable
-fun SettingsButton(problem: Boolean, onClick: () -> Unit) {
+fun SettingsButton(problem: Boolean, update: Boolean = false, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Box {
-            Icon(painterResource(R.drawable.ic_sync), if (problem) "동기화, 확인 필요" else "동기화", tint = palette.sub)
-            if (problem) Box(Modifier.align(Alignment.TopEnd).size(8.dp).background(palette.sunday, CircleShape))
+            Icon(painterResource(R.drawable.ic_sync), if (problem) "설정, 동기화 확인 필요" else if (update) "설정, 새 버전 있음" else "설정", tint = palette.sub)
+            if (problem || update) Box(Modifier.align(Alignment.TopEnd).size(8.dp).background(if (problem) palette.sunday else palette.accent, CircleShape))
         }
     }
 }

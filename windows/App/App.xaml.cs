@@ -11,6 +11,8 @@ public static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // 설치와 업데이트 도중에 불린 경우를 먼저 처리한다.
+        Velopack.VelopackApp.Build().OnBeforeUninstallFastCallback(_ => Settings.StartWithWindows = false).Run();
         WinRT.ComWrappersSupport.InitializeComWrappers();
         var shots = Array.IndexOf(args, "--shots") is >= 0 and var i && i + 1 < args.Length ? args[i + 1] : null;
         // 이미 떠 있으면 그 창을 보여 주고 끝낸다.
@@ -19,14 +21,14 @@ public static class Program
         Application.Start(start =>
         {
             SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));
-            _ = new App(args.Contains("--background"), shots, show);
+            _ = new App(args.Contains("--background"), args.Contains("--update-now"), shots, show);
         });
     }
 }
 
 public partial class App : Application
 {
-    private readonly bool background;
+    private readonly bool background, updateNow;
     private readonly string? shots;
     private readonly EventWaitHandle show;
     private DispatcherQueue queue = null!;
@@ -39,10 +41,13 @@ public partial class App : Application
 
     public SyncCenter Sync { get; private set; } = null!;
     public Settings Settings { get; private set; } = null!;
+    public Updater Updater { get; private set; } = null!;
+    private DateTime updateChecked = DateTime.MinValue;
+    private string? announced;
 
-    public App(bool background, string? shots, EventWaitHandle show)
+    public App(bool background, bool updateNow, string? shots, EventWaitHandle show)
     {
-        (this.background, this.shots, this.show) = (background, shots, show);
+        (this.background, this.updateNow, this.shots, this.show) = (background, updateNow, shots, show);
         InitializeComponent();
         // 창을 모두 닫아도 트레이에 남는다. 끝내기는 트레이 메뉴에서만 한다.
         DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown;
@@ -64,6 +69,7 @@ public partial class App : Application
         Settings = Settings.Load();
         store = new Store(Path.Combine(DataFolder, "calendar.db"));
         Sync = new SyncCenter(store, queue);
+        Updater = new Updater(queue);
         main = new MainWindow(store, this);
         tray = new Tray(main.Handle, OpenMain, ToggleWidget, () => _ = Sync.Run(true), Quit);
         if (Settings.WidgetVisible) ShowWidget();
@@ -77,10 +83,24 @@ public partial class App : Application
         tick.Tick += (_, _) => Tick();
         tick.Start();
         Sync.Start();
+        if (Settings.StartWithWindows) Settings.StartWithWindows = true; // 앱을 옮겼거나 새로 설치했으면 경로를 맞춘다
+        if (updateNow) { await Updater.Check(); await Updater.Install(Quit); }
+    }
+
+    public void InstallUpdate() => _ = Updater.Install(Quit);
+
+    /// <summary>하루 한 번 새 버전을 확인하고, 버전마다 한 번만 알린다.</summary>
+    private async Task CheckUpdate()
+    {
+        updateChecked = DateTime.Now;
+        await Updater.Check();
+        if (Updater.Available is not { } v || v == announced) return;
+        announced = v;
+        tray?.Notify($"새 버전 {v}", "캘린더 설정에서 업데이트할 수 있어요.");
     }
 
     /// <summary>화면 검사용으로 설정과 동기화만 준비한다.</summary>
-    internal void Prepare(Store s) { Settings = new(); Sync = new SyncCenter(s, queue); }
+    internal void Prepare(Store s) { Settings = new(); Sync = new SyncCenter(s, queue); Updater = new Updater(queue); }
 
     private void Refresh() { main?.Refresh(); widget?.Refresh(); }
 
@@ -92,6 +112,7 @@ public partial class App : Application
         var now = DateTimeOffset.UtcNow;
         foreach (var e in Rules.DueReminders(store.Events(), checkedAt, now, TimeZoneInfo.Local)) Notify(e, day);
         checkedAt = now;
+        if (DateTime.Now - updateChecked > TimeSpan.FromDays(1)) _ = CheckUpdate();
     }
 
     private void Notify(CalEvent e, DateOnly today)

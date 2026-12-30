@@ -1,9 +1,10 @@
 name: android
 
 on:
+  workflow_call:
   push:
     branches: [main, "android-*"]
-    paths: ["android/**", "shared/**", ".github/workflows/android.yml"]
+    paths: ["android/**", "shared/**", VERSION, ".github/workflows/android.yml"]
   pull_request:
     paths: ["android/**", "shared/**"]
 
@@ -11,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

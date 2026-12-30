@@ -1,0 +1,64 @@
+name: release
+
+# main의 VERSION이 아직 배포하지 않은 버전이면 두 앱을 만들어 GitHub Release로 올린다.
+on:
+  push:
+    branches: [main]
+    paths: [VERSION, .github/workflows/release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      new: ${{ steps.v.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(tr -d '[:space:]' < VERSION)
+          [[ $v =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "VERSION 형식이 잘못됨: $v"; exit 1; }
+          grep -q "^## $v$" CHANGELOG.md || { echo "CHANGELOG에 $v 항목이 없음"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" > /dev/null 2>&1; then echo "new=false"; else echo "new=true"; fi >> "$GITHUB_OUTPUT"
+  android:
+    needs: check
+    if: needs.check.outputs.new == 'true'
+    uses: ./.github/workflows/android.yml
+  windows:
+    needs: check
+    if: needs.check.outputs.new == 'true'
+    uses: ./.github/workflows/windows.yml
+  publish:
+    needs: [check, android, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      V: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
+      - uses: actions/download-artifact@v4
+        with: { name: windows-release, path: win }
+      - run: |
+          mkdir files
+          cp apk/*.apk "files/Calender-$V.apk"
+          cp win/*-Setup.exe files/Calender-Setup.exe
+          cp win/*-"$V"-*.nupkg files/
+          # 목록에는 이 릴리스에 함께 올리는 파일만 남긴다.
+          jq --arg v "$V" '.Assets |= map(select(.Version == $v))' win/releases.win.json > files/releases.win.json
+          awk -v v="## $V" '$0 == v {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > notes.md
+          ls -l files
+          gh release create "v$V" files/* --target "$GITHUB_SHA" --title "캘린더 $V" --notes-file notes.md --latest

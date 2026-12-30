@@ -15,18 +15,20 @@ public static class SettingsDialog
         var body = new StackPanel { Spacing = 10, Width = 420 };
         void Fill() => Build(body, Palette.For(theme), store, app, Fill);
         app.Sync.StateChanged += Fill;
+        app.Updater.Changed += Fill;
         Fill();
         try
         {
             await new ContentDialog { XamlRoot = root, RequestedTheme = theme, Title = "설정", CloseButtonText = "닫기", Content = new ScrollViewer { Content = body, Padding = new(0, 0, 16, 0) } }.ShowAsync();
         }
-        finally { app.Sync.StateChanged -= Fill; }
+        finally { app.Sync.StateChanged -= Fill; app.Updater.Changed -= Fill; }
     }
 
     private static void Build(StackPanel body, Palette p, Store store, App app, Action fill)
     {
         body.Children.Clear();
         var (sync, set) = (app.Sync, app.Settings);
+        if (app.Updater.Available is not null) Update(body, p, app);
         Ui.Text("동기화", 16, p.Ink, FontWeights.SemiBold).In(body);
         if (sync.Repo is not null)
         {
@@ -66,6 +68,27 @@ public static class SettingsDialog
         Switch("항상 위에 표시", set.WidgetOnTop, v => { set.WidgetOnTop = v; app.WidgetSettingsChanged(); }).In(body);
         Switch("위치와 크기 잠금", set.WidgetLocked, v => { set.WidgetLocked = v; app.WidgetSettingsChanged(); }).In(body);
         Switch("Windows 시작 시 자동 실행", Settings.StartWithWindows, v => Settings.StartWithWindows = v).In(body);
+        if (app.Updater.Available is null) Update(body, p, app);
+    }
+
+    private static void Update(StackPanel body, Palette p, App app)
+    {
+        var up = app.Updater;
+        var head = Ui.Text(up.Available is { } v ? $"새 버전 {v}" : "앱 정보", 16, p.Ink, FontWeights.SemiBold).In(body);
+        head.Margin = up.Available is null ? new(0, 14, 0, 0) : new(0);
+        Info("지금 버전", up.Version, p).In(body);
+        if (up.Error is not null) Wrap(Ui.Text(up.Error, 13, p.Sunday)).In(body);
+        if (!up.Supported) { Wrap(Ui.Text("설치 파일로 설치하면 앱 안에서 업데이트할 수 있어요.", 12.5, p.Sub)).In(body); return; }
+        if (up.Available is not null)
+        {
+            if (up.Notes.Length > 0) Wrap(Ui.Text(up.Notes, 13, p.Ink)).In(body);
+            var go = new Button { Content = up.Progress is { } n ? $"내려받는 중 {n}%" : "업데이트", IsEnabled = up.Progress is null, Style = (Style)Application.Current.Resources["AccentButtonStyle"], Margin = new(0, 0, 0, 14) }.In(body);
+            go.Click += (_, _) => app.InstallUpdate();
+            return;
+        }
+        if (up.Checked is not null && up.Error is null && !up.Checking) Ui.Text("최신 버전이에요", 13, p.Sub).In(body);
+        var check = new Button { Content = up.Checking ? "확인하는 중" : "업데이트 확인", IsEnabled = !up.Checking }.In(body);
+        check.Click += (_, _) => _ = up.Check();
     }
 
     private static StackPanel TokenBox(string name, string action, TextBox? repo, SyncCenter sync, Palette p)

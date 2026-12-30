@@ -1,17 +1,18 @@
 name: windows
 
 on:
+  workflow_call:
   push:
     branches: [main, "windows-*"]
-    paths: ["windows/**", "shared/**", ".github/workflows/windows.yml"]
+    paths: ["windows/**", "shared/**", VERSION, CHANGELOG.md, ".github/workflows/windows.yml"]
   pull_request:
-    paths: ["windows/**", "shared/**"]
+    paths: ["windows/**", "shared/**", VERSION, CHANGELOG.md]
 
 permissions:
   contents: read
 
 concurrency:
-  group: windows-${{ github.ref }}
+  group: windows-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -69,7 +70,42 @@ jobs:
         with:
           name: win-shots
           path: shots
+      - name: 설치 파일 만들기
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Get-Content VERSION -Raw).Trim()
+          dotnet tool install -g vpk --version 1.2.161
+          $notes = @(); $on = $false
+          foreach ($l in Get-Content CHANGELOG.md -Encoding utf8) { if ($l -match '^## ') { $on = $l -eq "## $v" } elseif ($on) { $notes += $l } }
+          $notes | Set-Content notes.md -Encoding utf8
+          $common = "-u","CalenderApp","-p","out/Calender","-e","Calender.exe","--packTitle","Calender","--packAuthors","mini030922","-i","windows/App/Assets/app.ico"
+          vpk pack @common -v 0.0.1 -o out/old
+          if ($LASTEXITCODE) { exit 1 }
+          # 배포할 때는 이전 버전을 받아 두어 바뀐 부분만 담은 작은 파일도 만든다. 첫 배포에는 없다.
+          if ($env:GITHUB_WORKFLOW -eq 'release') { vpk download github --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" -o out/release }
+          vpk pack @common -v $v -o out/release --releaseNotes notes.md
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem out/release | ForEach-Object { "LIVE 배포 파일 $($_.Name) $([math]::Round($_.Length/1MB,1)) MB" }
+      - name: 옛 버전을 설치하고 앱이 스스로 업데이트하는지 확인
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION -Raw).Trim()
+          $app = "$env:LOCALAPPDATA\CalenderApp\current"
+          $p = Start-Process (Get-ChildItem out/old/*Setup.exe).FullName -ArgumentList "--silent" -PassThru -Wait
+          "LIVE 설치 종료 코드 $($p.ExitCode), 버전 $(([xml](Get-Content $app/sq.version)).package.metadata.version)"
+          $env:CALENDER_UPDATE_SOURCE = "$pwd\out\release"
+          Start-Process "$app\Calender.exe" -ArgumentList "--update-now"
+          $now = ""
+          for ($i = 0; $i -lt 40 -and $now -ne $v; $i++) { Start-Sleep 3; try { $now = ([xml](Get-Content $app/sq.version -ErrorAction Stop)).package.metadata.version } catch { } }
+          Start-Sleep 10
+          $run = @(Get-Process Calender -ErrorAction SilentlyContinue | Where-Object Path -like "$app*").Count
+          "LIVE 업데이트 뒤 버전 $now, 다시 실행된 앱 $run 개, 설정 유지 $(Test-Path $env:LOCALAPPDATA\Calender\settings.json)"
+          if (Test-Path $env:LOCALAPPDATA\Calender\error.log) { Get-Content $env:LOCALAPPDATA\Calender\error.log | ForEach-Object { "LIVE 기록 $_" } }
+          if ($now -ne $v -or $run -ne 1) { Get-Content $env:LOCALAPPDATA\CalenderApp\velopack.log -Tail 40 -ErrorAction SilentlyContinue | ForEach-Object { "LIVE $_" }; exit 1 }
+          Get-Process Calender | Where-Object Path -like "$app*" | Stop-Process
       - uses: actions/upload-artifact@v4
         with:
-          name: Calender-windows
-          path: out
+          name: windows-release
+          path: out/release

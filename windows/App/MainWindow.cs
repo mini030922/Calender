@@ -48,7 +48,7 @@ public sealed partial class MainWindow : Window
         root.PointerWheelChanged += (_, e) => { if (e.GetCurrentPoint(month) is { } at && at.Position.X < month.ActualWidth) Move(at.Properties.MouseWheelDelta < 0 ? 1 : -1); };
         month.Picked += d => { selected = d; Go(d); };
         month.Opened += d => Edit(Editors.NewEvent(d), true);
-        if (app is not null) app.Sync.StateChanged += Refresh;
+        if (app is not null) { app.Sync.StateChanged += Refresh; app.Updater.Changed += Refresh; }
         Key(Windows.System.VirtualKey.PageUp, () => Move(-1));
         Key(Windows.System.VirtualKey.PageDown, () => Move(1));
         Key(Windows.System.VirtualKey.N, () => Edit(Editors.NewEvent(selected), true), Windows.System.VirtualKeyModifiers.Control);
@@ -103,7 +103,7 @@ public sealed partial class MainWindow : Window
 
     private Grid Header(Palette p)
     {
-        var g = Ui.Columns(Ui.Auto, Ui.Auto, Ui.Auto, Ui.Star, Ui.Auto, Ui.Auto);
+        var g = Ui.Columns(Ui.Auto, Ui.Auto, Ui.Auto, Ui.Star, Ui.Auto, Ui.Auto, Ui.Auto);
         var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         Ui.Text($"{shown.Month}월", 30, p.Ink, FontWeights.SemiBold).In(title);
         var year = Ui.Text($"{shown.Year}", 16, p.Sub).In(title); year.VerticalAlignment = VerticalAlignment.Bottom; year.Margin = new(0, 0, 0, 6);
@@ -118,7 +118,8 @@ public sealed partial class MainWindow : Window
             var icon = new Grid();
             Ui.Icon("\uE895", 16, p.Sub).In(icon);
             if (app.Sync.Error is not null) { var d = Ui.Dot(8, p.Sunday).In(icon); d.HorizontalAlignment = HorizontalAlignment.Right; d.VerticalAlignment = VerticalAlignment.Top; d.Margin = new(0, -3, -5, 0); }
-            Ui.Plain(icon, app.Sync.Error is null ? "설정과 동기화" : "동기화를 확인해 주세요", OpenSettings).At(5).In(g);
+            Ui.Plain(icon, app.Sync.Error is null ? "설정과 동기화" : "동기화를 확인해 주세요", OpenSettings).At(6).In(g);
+            if (app.Updater.Available is { } v) Ui.Plain(Ui.Text("업데이트", 15, p.Accent, FontWeights.SemiBold), $"새 버전 {v} 보기", OpenSettings).At(5).In(g);
         }
         return g;
     }

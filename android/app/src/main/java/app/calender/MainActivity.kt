@@ -94,9 +94,10 @@ class MainActivity : ComponentActivity() {
                 val editingTodo by model.editingTodo.collectAsStateWithLifecycle()
 
                 val sync by syncCenter.state.collectAsStateWithLifecycle()
+                val update by updater.state.collectAsStateWithLifecycle()
                 var showSettings by remember { mutableStateOf(false) }
                 LaunchedEffect(selected) { syncCenter.view(YearMonth.from(selected)) }
-                val settings = @Composable { SettingsButton(sync.error != null) { showSettings = true } }
+                val settings = @Composable { SettingsButton(sync.error != null, update.available != null) { showSettings = true } }
 
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
@@ -122,6 +123,9 @@ class MainActivity : ComponentActivity() {
                         onDisconnect = syncCenter::disconnect,
                         onOpenTokenPage = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/settings/personal-access-tokens/new"))) },
                         onClose = { showSettings = false },
+                        update = update,
+                        onCheckUpdate = { lifecycleScope.launch { updater.check() } },
+                        onInstallUpdate = { lifecycleScope.launch { updater.install() } },
                     )
                 }
                 val notificationsOff by model.notificationsOff.collectAsStateWithLifecycle()
@@ -154,6 +158,7 @@ class MainActivity : ComponentActivity() {
         model.refreshToday()
         syncCenter.schedulePeriodic()
         lifecycleScope.launch { syncCenter.run(manual = false) }
+        lifecycleScope.launch { updater.checkDaily() }
     }
 
     private fun handle(intent: Intent) {

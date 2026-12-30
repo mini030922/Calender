@@ -119,6 +119,10 @@ class ScreenshotTest {
     @Test fun widgetTodayEmpty() = widget("widget_today_empty", 360, 380) { PagesContent(0, today, emptyList(), emptyList(), false, scrolls = false) }
     @Test fun widgetPagesMonth() = widget("widget_pages_month", 360, 380) { PagesContent(1, today, todos, events, false, scrolls = false) }
 
+    @Test fun settingsUpdate() = shot("settings_update") {
+        SettingsScreen(SyncState("mini030922/Calender_data", last = java.time.Instant.now()), 0, emptyList(), false, { _, _ -> }, {}, {}, {}, {},
+            app.calender.update.UpdateState("0.6.0", app.calender.update.Release("0.7.0", "- 새 기능이 들어갔어요.", "", null)))
+    }
     @Test fun settingsConnect() = shot("settings_connect") { SettingsScreen(SyncState(null), 0, emptyList(), false, { _, _ -> }, {}, {}, {}, {}) }
     @Test fun settingsConnected() = shot("settings_connected") {
         SettingsScreen(SyncState("mini030922/Calender_data", last = java.time.Instant.now()), 2, listOf(ConflictEntity(1, "", "저녁 약속", "title", "remote", "")), false, { _, _ -> }, {}, {}, {}, {})

@@ -86,7 +86,7 @@ internal static class Shots
             await Task.Delay(1500);
             Step($"{name}: 테마 {root.ActualTheme}, 영역 {root.Children.Count}개, 달력 {(root.Children[0] as Grid)?.Children.Count}개");
             await Save(root, Path.Combine(folder, $"live_{name}.png"));
-            if (root.Children.Count != 2) throw new InvalidOperationException("화면이 덜 그려졌어요");
+            if (root.Children.Count != 3) throw new InvalidOperationException("화면이 덜 그려졌어요");
             foreach (var (what, open) in new (string, Action)[]
             {
                 ("todo", () => main.Edit(new Todo(Guid.NewGuid().ToString(), ""), true)),

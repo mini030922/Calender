@@ -69,13 +69,14 @@ class ScreenshotTest {
     )
 
     private fun shot(name: String, content: @Composable () -> Unit) =
-        captureRoboImage("build/shots/$name.png") { CalenderTheme { content() } }
+        captureRoboImage("build/shots/$name.png") { CalenderTheme(month = 12) { content() } }
 
     @Composable
     private fun Main(selected: LocalDate = today, list: List<Event> = events, is24: Boolean = false) =
         CalendarScreen(EventIndex(list), today, selected, is24, SnackbarHostState(), {}, {}, {})
 
     @Test fun main() = shot("main") { Main() }
+    @Test fun mainOctober() = shot("main_october") { Main(LocalDate.of(2026, 10, 15), events.map { it.copy(date = it.date.minusMonths(2), endDate = it.endDate.minusMonths(2)) }) }
     @Test fun mainEmptyDay() = shot("main_empty_day") { Main(d(12, 16)) }
     @Test fun mainSixWeeks() = shot("main_six_weeks") { Main(d(1, 2)) }
     @Test @Config(qualifiers = "+night") fun mainDark() = shot("main_dark") { Main() }

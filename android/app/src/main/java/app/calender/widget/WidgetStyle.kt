@@ -31,25 +31,33 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import app.calender.MainActivity
 import app.calender.R
-import app.calender.ui.DarkPalette
+import app.calender.ui.DueDark
+import app.calender.ui.DueLight
 import app.calender.ui.EventColor
-import app.calender.ui.LightPalette
+import app.calender.ui.MonthColor
 import app.calender.ui.Palette
 import app.calender.ui.Shade
+import app.calender.ui.darkPalette
+import app.calender.ui.lightPalette
 import java.time.LocalDate
 
-private fun both(pick: (Palette) -> Color): ColorProvider = ColorProvider(day = pick(LightPalette), night = pick(DarkPalette))
+private fun both(pick: (Palette) -> Color): ColorProvider =
+    Widgets.today.value.monthValue.let { m -> ColorProvider(day = pick(lightPalette(m)), night = pick(darkPalette(m))) }
 
-/** 앱과 같은 색을 밝은 테마와 어두운 테마에 맞춰 쓴다. */
+/** 앱과 같은 색을 밝은 테마와 어두운 테마에 맞춰 쓴다. 강조색은 달마다 바뀌므로 그릴 때마다 계산한다. */
 object WidgetColor {
-    val ink = both { it.ink }
-    val sub = both { it.sub }
-    val accent = both { it.accent }
-    val onAccent = both { it.onAccent }
-    val onAccentSoft = both { it.onAccentSoft }
-    val sunday = both { it.sunday }
-    val saturday = both { it.saturday }
-    val faint = both { it.sub.copy(alpha = .55f) }
+    val ink get() = both { it.ink }
+    val sub get() = both { it.sub }
+    val accent get() = both { it.accent }
+    val onAccent get() = both { it.onAccent }
+    val onAccentSoft get() = both { it.onAccentSoft }
+    val sunday get() = both { it.sunday }
+    val saturday get() = both { it.saturday }
+    val faint get() = both { it.sub.copy(alpha = .55f) }
+
+    val onHead = ColorProvider(day = Color.White, night = Color.White)
+    val head get() = Widgets.today.value.monthValue.let { m -> ColorProvider(day = MonthColor.head(m, false), night = MonthColor.head(m, true)) }
+    val headSub get() = Widgets.today.value.monthValue.let { m -> ColorProvider(day = MonthColor.headSub(m, false), night = MonthColor.headSub(m, true)) }
 
     fun day(col: Int, weekday: ColorProvider = ink) = when (col) { 0 -> sunday; 6 -> saturday; else -> weekday }
 }
@@ -61,9 +69,12 @@ fun text(size: TextUnit, color: ColorProvider, weight: FontWeight = FontWeight.N
 fun GlanceModifier.widgetSurface(opacity: Int): GlanceModifier {
     val base = fillMaxSize().appWidgetBackground()
     if (opacity >= 100) return base.background(ImageProvider(R.drawable.widget_bg))
-    val color = both { it.bg.copy(alpha = opacity / 100f) }
+    val color get() = both { it.bg.copy(alpha = opacity / 100f) }
     return base.background(color).cornerRadius(R.dimen.widget_radius)
 }
+
+/** 끝나는 날이거나 지난 할 일. */
+fun dueColor(pick: (Shade) -> Color): ColorProvider = ColorProvider(day = pick(DueLight), night = pick(DueDark))
 
 fun eventColor(key: String?, pick: (Shade) -> Color): ColorProvider =
     EventColor.of(key).let { ColorProvider(day = pick(it.light), night = pick(it.dark)) }
@@ -78,14 +89,17 @@ fun widgetOpacity(id: GlanceId): Int {
 fun GlanceModifier.opens(context: Context, day: LocalDate) = clickable(actionStartActivity(MainActivity.intent(context, day)))
 
 @Composable
-fun AddButton(day: LocalDate) = AddButton(MainActivity.intent(LocalContext.current, day, add = true), "일정 추가")
+fun AddButton(day: LocalDate) = AddButton(MainActivity.intent(LocalContext.current, day, add = true), "일정 추가", WidgetColor.onHead)
 
 @Composable
-fun AddButton(intent: Intent, label: String) {
+fun AddButton(intent: Intent, label: String, tint: ColorProvider = WidgetColor.accent) {
     Box(
         GlanceModifier.size(48.dp).clickable(actionStartActivity(intent)),
         contentAlignment = Alignment.Center,
     ) {
-        Image(ImageProvider(R.drawable.ic_add), label, GlanceModifier.size(24.dp), colorFilter = ColorFilter.tint(WidgetColor.accent))
+        Image(ImageProvider(R.drawable.ic_add), label, GlanceModifier.size(24.dp), colorFilter = ColorFilter.tint(tint))
     }
 }
+
+/** 달의 색으로 채운 위젯 머리. */
+fun GlanceModifier.widgetHead(): GlanceModifier = background(WidgetColor.head)

@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -179,13 +180,13 @@ private fun Field(name: String, value: String, onChange: (String) -> Unit, secre
     )
 }
 
-/** 상단의 설정 버튼. 확인할 문제가 있으면 빨간 점, 새 버전이 있으면 초록 점을 붙인다. */
+/** 색 머리 위의 설정 버튼. 확인할 문제가 있으면 빨간 점, 새 버전이 있으면 초록 점을 붙인다. */
 @Composable
 fun SettingsButton(problem: Boolean, update: Boolean = false, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Box {
-            Icon(painterResource(R.drawable.ic_sync), if (problem) "설정, 동기화 확인 필요" else if (update) "설정, 새 버전 있음" else "설정", tint = palette.sub)
-            if (problem || update) Box(Modifier.align(Alignment.TopEnd).size(8.dp).background(if (problem) palette.sunday else palette.accent, CircleShape))
+            Icon(painterResource(R.drawable.ic_sync), if (problem) "설정, 동기화 확인 필요" else if (update) "설정, 새 버전 있음" else "설정", tint = Color.White)
+            if (problem || update) Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(Color.White, CircleShape).padding(1.5.dp).background(if (problem) DueLight.dot else palette.accent, CircleShape))
         }
     }
 }

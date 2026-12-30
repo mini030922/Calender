@@ -243,7 +243,7 @@ fun EditorScreen(
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
                 Text("라벨", Modifier.weight(1f), color = palette.ink, style = Type.body)
-                Text(EventColor.of(draft.color).label, color = EventColor.of(draft.color).shade.text, style = Type.bodyStrong)
+                Text(EventColor.of(draft.color).label, color = palette.ink, style = Type.bodyStrong)
             }
             ColorRow(draft.color) { labelPicked = true; draft = draft.copy(color = it) }
             HorizontalDivider(Modifier.padding(top = 8.dp), color = palette.line)

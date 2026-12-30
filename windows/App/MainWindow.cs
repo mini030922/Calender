@@ -40,9 +40,9 @@ public sealed partial class MainWindow : Window
         AppWindow.Closing += (_, e) => { if (quitting) return; e.Cancel = true; AppWindow.Hide(); };
         root.ColumnDefinitions.Add(new() { Width = Ui.Star });
         root.ColumnDefinitions.Add(new() { Width = new(360) });
-        var left = new Grid { Padding = new(24, 16, 16, 16), RowSpacing = 8 }.At(0).In(root);
-        left.RowDefinitions.Add(new() { Height = Ui.Auto }); left.RowDefinitions.Add(new() { Height = Ui.Star });
-        header.At(0, 0).In(left); month.At(0, 1).In(left); side.At(1).In(root);
+        root.RowDefinitions.Add(new() { Height = Ui.Auto }); root.RowDefinitions.Add(new() { Height = Ui.Star });
+        month.Margin = new(16, 8, 12, 12);
+        header.At(0, 0, 2).In(root); month.At(0, 1).In(root); side.At(1, 1).In(root);
         AppWindow.TitleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode;
         root.ActualThemeChanged += (_, _) => Refresh();
         root.PointerWheelChanged += (_, e) => { if (e.GetCurrentPoint(month) is { } at && at.Position.X < month.ActualWidth) Move(at.Properties.MouseWheelDelta < 0 ? 1 : -1); };
@@ -96,30 +96,43 @@ public sealed partial class MainWindow : Window
         root.Background = Ui.Brush(p.Bg);
         header.Children.Clear();
         Header(p).In(header);
+        TitleBar(p);
         month.Show(shown.Year, shown.Month, events, todos, today, selected, p);
         side.Children.Clear();
         Side(store.Events(selected, selected), todos, p).In(side);
     }
 
+    /// <summary>제목 표시줄을 달의 색과 이어지게 칠한다.</summary>
+    private void TitleBar(Palette p)
+    {
+        var (head, white, bar) = (MonthColor.Head(shown.Month, p.Dark), Microsoft.UI.Colors.White, AppWindow.TitleBar);
+        bar.BackgroundColor = bar.InactiveBackgroundColor = bar.ButtonBackgroundColor = bar.ButtonInactiveBackgroundColor = head;
+        bar.ForegroundColor = bar.ButtonForegroundColor = bar.ButtonHoverForegroundColor = bar.ButtonPressedForegroundColor = white;
+        bar.InactiveForegroundColor = bar.ButtonInactiveForegroundColor = MonthColor.HeadSub(shown.Month, p.Dark);
+        bar.ButtonHoverBackgroundColor = MonthColor.Mix(head, white, .18); bar.ButtonPressedBackgroundColor = MonthColor.Mix(head, white, .28);
+    }
+
     private Grid Header(Palette p)
     {
+        var (white, sub) = (Microsoft.UI.Colors.White, MonthColor.HeadSub(shown.Month, p.Dark));
         var g = Ui.Columns(Ui.Auto, Ui.Auto, Ui.Auto, Ui.Star, Ui.Auto, Ui.Auto, Ui.Auto);
-        var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-        Ui.Text($"{shown.Month}월", 30, p.Ink, FontWeights.SemiBold).In(title);
-        var year = Ui.Text($"{shown.Year}", 16, p.Sub).In(title); year.VerticalAlignment = VerticalAlignment.Bottom; year.Margin = new(0, 0, 0, 6);
-        var pick = Ui.Plain(title, "다른 달로 이동", () => { }).At(0).In(g);
+        g.Background = Ui.Brush(MonthColor.Head(shown.Month, p.Dark)); g.Height = 96; g.Padding = new(16, 0, 20, 0);
+        var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        Ui.Number($"{shown.Month}", 72, white).In(title);
+        Ui.Number($"월, {shown.Year}", 24, sub).In(title);
+        var pick = Ui.Plain(title, $"{shown.Year}년 {shown.Month}월, 다른 달로 이동", () => { }).At(0).In(g);
         pick.Flyout = MonthPicker(p);
-        Ui.Plain(Ui.Icon("\uE76B", 14, p.Ink), "이전 달", () => Move(-1)).At(1).In(g);
-        Ui.Plain(Ui.Icon("\uE76C", 14, p.Ink), "다음 달", () => Move(1)).At(2).In(g);
+        Ui.Plain(Ui.Icon("\uE76B", 14, white), "이전 달", () => Move(-1)).At(1).In(g);
+        Ui.Plain(Ui.Icon("\uE76C", 14, white), "다음 달", () => Move(1)).At(2).In(g);
         if (selected != today || shown.Month != today.Month || shown.Year != today.Year)
-            Ui.Plain(Ui.Text("오늘", 15, p.Accent, FontWeights.SemiBold), "오늘로 이동", () => { selected = today; Go(today); }).At(4).In(g);
+            Ui.Plain(Ui.Text("오늘", 15, white, FontWeights.SemiBold), "오늘로 이동", () => { selected = today; Go(today); }).At(4).In(g);
         if (app is not null)
         {
             var icon = new Grid();
-            Ui.Icon("\uE895", 16, p.Sub).In(icon);
-            if (app.Sync.Error is not null) { var d = Ui.Dot(8, p.Sunday).In(icon); d.HorizontalAlignment = HorizontalAlignment.Right; d.VerticalAlignment = VerticalAlignment.Top; d.Margin = new(0, -3, -5, 0); }
+            Ui.Icon("\uE895", 17, white).In(icon);
+            if (app.Sync.Error is not null) new Border { Width = 11, Height = 11, CornerRadius = new(6), Background = Ui.Brush(Label.Due.Soft(p)), BorderBrush = Ui.Brush(white), BorderThickness = new(1.5), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new(0, -4, -6, 0) }.In(icon);
             Ui.Plain(icon, app.Sync.Error is null ? "설정과 동기화" : "동기화를 확인해 주세요", OpenSettings).At(6).In(g);
-            if (app.Updater.Available is { } v) Ui.Plain(Ui.Text("업데이트", 15, p.Accent, FontWeights.SemiBold), $"새 버전 {v} 보기", OpenSettings).At(5).In(g);
+            if (app.Updater.Available is { } v) Ui.Plain(Ui.Text("업데이트", 15, white, FontWeights.SemiBold), $"새 버전 {v} 보기", OpenSettings).At(5).In(g);
         }
         return g;
     }
@@ -162,9 +175,9 @@ public sealed partial class MainWindow : Window
 
     private Border Side(List<CalEvent> events, List<Todo> todos, Palette p)
     {
-        var list = new StackPanel { Spacing = 2, Padding = new(16, 20, 16, 16) };
+        var list = new StackPanel { Spacing = 2, Padding = new(14, 18, 14, 16) };
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new(8, 0, 0, 12) }.In(list);
-        Ui.Text($"{selected.Day}일 {Core.Text.Weekday(selected)}", 20, p.Ink, FontWeights.SemiBold).In(head);
+        Ui.Number($"{selected.Day}일 {Core.Text.Weekday(selected)}", 24, p.Ink).In(head);
         if (Core.Text.Relative(selected, today) is { } near) Ui.Text(near, 14, p.Accent, FontWeights.Medium).In(head);
 
         Lists.Section("일정", p, "일정 추가 (Ctrl+N)", () => Edit(Editors.NewEvent(selected), true)).In(list);

@@ -49,6 +49,9 @@ public partial class App : Application
     {
         (this.background, this.updateNow, this.shots, this.show) = (background, updateNow, shots, show);
         InitializeComponent();
+        // 체크 상자와 기본 버튼도 이번 달의 색을 쓴다.
+        foreach (var (theme, dark, keys) in new[] { ("Light", false, new[] { "SystemAccentColor", "SystemAccentColorDark1" }), ("Dark", true, new[] { "SystemAccentColor", "SystemAccentColorLight2" }) })
+            if (Resources.ThemeDictionaries[theme] is ResourceDictionary d) foreach (var key in keys) d[key] = MonthColor.Accent(DateTime.Now.Month, dark);
         // 창을 모두 닫아도 트레이에 남는다. 끝내기는 트레이 메뉴에서만 한다.
         DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown;
         UnhandledException += (_, e) => Log(e.Exception);

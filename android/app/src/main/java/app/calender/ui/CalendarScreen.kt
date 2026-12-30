@@ -39,6 +39,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -100,38 +102,23 @@ fun CalendarScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = onAdd, shape = CircleShape,
+                onClick = onAdd, shape = RoundedCornerShape(18.dp),
                 containerColor = palette.accent, contentColor = palette.onAccent,
                 elevation = FloatingActionButtonDefaults.elevation(3.dp, 3.dp, 3.dp, 3.dp),
             ) { Icon(painterResource(R.drawable.ic_add), "일정 추가") }
         },
     ) { inner ->
-        Column(Modifier.padding(inner).fillMaxSize()) {
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = Gutter - 8.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                var picking by remember { mutableStateOf(false) }
-                if (picking) MonthPickerDialog(shown, today, { picking = false }) { m ->
-                    picking = false
-                    if (m != YearMonth.from(selected)) onSelect(if (YearMonth.from(today) == m) today else m.atDay(1))
-                }
-                Row(
-                    Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "다른 달로 이동") { picking = true }
-                        .heightIn(min = 48.dp).padding(horizontal = 8.dp),
-                ) {
-                    Text("${shown.monthValue}월", Modifier.alignByBaseline().semantics { heading() }, color = palette.ink, style = Type.month)
-                    Spacer(Modifier.width(8.dp))
-                    Text("${shown.year}", Modifier.alignByBaseline(), color = palette.sub, style = Type.body)
-                    Icon(painterResource(R.drawable.ic_expand), null, Modifier.align(Alignment.CenterVertically).padding(start = 4.dp).size(20.dp), tint = palette.sub)
-                }
-                Spacer(Modifier.weight(1f))
-                if (selected != today) {
-                    TextButton(onClick = { onSelect(today) }) { Text("오늘", color = palette.accent, style = Type.bodyStrong) }
-                }
+        Column(Modifier.padding(bottom = inner.calculateBottomPadding()).fillMaxSize()) {
+            var picking by remember { mutableStateOf(false) }
+            if (picking) MonthPickerDialog(shown, today, { picking = false }) { m ->
+                picking = false
+                if (m != YearMonth.from(selected)) onSelect(if (YearMonth.from(today) == m) today else m.atDay(1))
+            }
+            ColorHeader(shown.monthValue, shown.monthValue, "월, ${shown.year}", "${shown.year}년 ${shown.monthValue}월", { picking = true }) {
+                if (selected != today) TextButton(onClick = { onSelect(today) }) { Text("오늘", color = Color.White, style = Type.bodyStrong) }
                 settings()
             }
-            WeekdayHeader(Modifier.padding(horizontal = 8.dp).padding(bottom = 6.dp))
+            WeekdayHeader(Modifier.padding(horizontal = 8.dp).padding(top = 8.dp, bottom = 4.dp))
             HorizontalPager(pager, Modifier.fillMaxWidth().weight(.58f), beyondViewportPageCount = 1, key = { it }) { p ->
                 val m = month(p)
                 val events = remember(index, m) { index.around(m) }
@@ -154,7 +141,7 @@ private fun DayList(
     LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(top = 16.dp, bottom = 88.dp)) {
         item {
             Row(Modifier.padding(horizontal = Gutter).padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${day.dayOfMonth}일 ${day.dayOfWeek.long()}", Modifier.semantics { heading() }, color = palette.ink, style = Type.heading)
+                Text("${day.dayOfMonth}일 ${day.dayOfWeek.long()}", Modifier.semantics { heading() }, color = palette.ink, style = Type.dayTitle)
                 relativeDay(day, today)?.let {
                     Spacer(Modifier.width(8.dp))
                     Text(it, color = palette.accent, style = Type.labelStrong)
@@ -174,19 +161,20 @@ private fun DayList(
 @Composable
 private fun EventRow(event: Event, day: LocalDate, is24: Boolean, onClick: () -> Unit) {
     val (first, second) = event.timeOn(day, is24)
+    val shade = EventColor.of(event.color).shade
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 56.dp).padding(horizontal = Gutter, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(shade.soft)
+            .clickable(onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.width(80.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))) {
-            Text(first, color = palette.ink, style = Type.labelStrong.copy(lineHeight = Type.body.lineHeight), maxLines = 1)
-            if (second != null) Text(second, color = palette.sub, style = Type.day, maxLines = 1)
+            Text(first, color = shade.text, style = Type.labelStrong, maxLines = 1)
+            if (second != null) Text(second, color = shade.text, style = Type.day.copy(fontWeight = FontWeight.Normal), maxLines = 1)
         }
-        Box(Modifier.padding(top = 7.dp).size(10.dp).background(EventColor.of(event.color).shade.dot, CircleShape))
         Column(Modifier.weight(1f)) {
-            Text(event.titleOrDefault(), color = palette.ink, style = Type.bodyStrong, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(event.titleOrDefault(), color = shade.text, style = Type.bodyStrong.copy(fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
             val more = listOfNotNull(event.repeat?.label(event.date), event.note.lineSequence().first().takeIf { it.isNotBlank() }).joinToString(", ")
-            if (more.isNotEmpty()) Text(more, color = palette.sub, style = Type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (more.isNotEmpty()) Text(more, color = shade.text, style = Type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

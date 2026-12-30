@@ -106,20 +106,20 @@ public sealed partial class WidgetWindow : Window
         var (events, todos) = (store.Events(new DateOnly(today.Year, today.Month, 1).AddDays(-7), new DateOnly(today.Year, today.Month, 1).AddDays(45)), store.Todos());
         if (app is null) root.Background = Ui.Brush(p.Bg);
         root.Children.Clear(); root.RowDefinitions.Clear();
-        root.Padding = new(12, 8, 12, 0);
         foreach (var h in new[] { Ui.Auto, Ui.Star, Ui.Auto }) root.RowDefinitions.Add(new() { Height = h });
 
-        var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Padding = new(8, 4, 8, 6), Background = Ui.Clear }.At(0, 0).In(root);
+        var (headColor, sub) = (MonthColor.Head(today.Month, p.Dark), MonthColor.HeadSub(today.Month, p.Dark));
+        var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Height = 60, Padding = new(20, 0, 12, 14), Background = Ui.Brush(headColor) }.At(0, 0).In(root);
         var calendar = settings.WidgetPage == 1;
-        Ui.Text(calendar ? $"{today.Month}월" : $"{today.Day}일", 26, p.Ink, FontWeights.SemiBold).In(head);
-        var sub = Ui.Text(calendar ? $"{today.Year}" : Core.Text.Weekday(today), 16, calendar ? p.Sub : p.Day((int)today.DayOfWeek, p.Sub)).In(head);
-        sub.VerticalAlignment = VerticalAlignment.Bottom; sub.Margin = new(0, 0, 0, 4);
+        Ui.Number(calendar ? $"{today.Month}월" : $"{today.Day}일", 36, Microsoft.UI.Colors.White).In(head);
+        Ui.Number(calendar ? $"{today.Year}" : Core.Text.Weekday(today), 17, sub).In(head);
         // 맨 위를 끌면 옮길 수 있다.
         head.PointerPressed += (_, e) => { if (!settings.WidgetLocked && e.GetCurrentPoint(head).Properties.IsLeftButtonPressed) Native.Drag(handle); };
         head.DoubleTapped += (_, _) => app?.OpenMain();
 
         if (calendar)
         {
+            month.Margin = new(8, 4, 8, 0);
             month.At(0, 1).In(root);
             month.Show(today.Year, today.Month, events, todos, today, null, p);
         }
@@ -131,7 +131,7 @@ public sealed partial class WidgetWindow : Window
 
     private ScrollViewer Today(List<CalEvent> events, List<Todo> todos, DateOnly today, Palette p)
     {
-        var list = new StackPanel { Spacing = 1 };
+        var list = new StackPanel { Spacing = 1, Padding = new(12, 6, 12, 8) };
         void Main(Action<MainWindow> act) => app?.OpenMainThen(act);
         Lists.Section("일정", p, "일정 추가", () => Main(m => m.Edit(Editors.NewEvent(today), true))).In(list);
         var now = events.On(today);

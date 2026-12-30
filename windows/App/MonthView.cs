@@ -25,7 +25,7 @@ public sealed partial class MonthView : Grid
     }
 
     private int weeks = 5;
-    private double NumberArea => number + 18;
+    private double NumberArea => number + 20;
     private int MaxLanes() => Math.Max(0, (int)(((ActualHeight > 0 ? ActualHeight : 480) - 24) / weeks - NumberArea - 2) / (int)lane);
 
     public void Show(int year, int month, List<CalEvent> events, List<Todo> todos, DateOnly today, DateOnly? selected, Palette p)
@@ -54,6 +54,7 @@ public sealed partial class MonthView : Grid
             RowDefinitions.Add(new() { Height = Ui.Star });
             var start = starts[w];
             var row = Week().At(0, w + 1).In(this);
+            if (w > 0) new Border { Height = 1, Background = Ui.Brush(p.Line), VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false }.At(0, w + 1).In(this);
             row.RowDefinitions.Add(new() { Height = new(NumberArea) });
             var segments = Rules.LayoutWeek(start, events);
             var shown = Rules.ShownLanes(segments, shownFor);
@@ -79,7 +80,7 @@ public sealed partial class MonthView : Grid
         SetRowSpan(cell, rows);
         var badge = new Border
         {
-            Width = number + 12, Height = number + 12, CornerRadius = new((number + 12) / 2), Margin = new(0, 1, 0, 0),
+            Width = number + 12, Height = number + 12, CornerRadius = new(8), Margin = new(0, 4, 0, 0),
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Background = day == today ? Ui.Brush(p.Accent) : Ui.Clear,
         }.In(cell);
         var n = Ui.Text(day.Day.ToString(), number, day == today ? p.OnAccent : p.Day(col, p.Ink), FontWeights.Medium, day.Month == month || day == today ? 1 : .4);
@@ -88,7 +89,7 @@ public sealed partial class MonthView : Grid
         // 끝내지 않은 할 일이 있는 날. 공용이 끝나는 날은 빨간색
         if (open.Contains(day)) new Border
         {
-            Width = 7, Height = 7, CornerRadius = new(3.5), BorderThickness = new(1.5), BorderBrush = Ui.Brush(Label.Of(ends.Contains(day) ? "red" : "orange").Dot(p)), Margin = new(0, 7, 7, 0),
+            Width = 7, Height = 7, CornerRadius = new(3.5), BorderThickness = new(1.5), BorderBrush = Ui.Brush((ends.Contains(day) ? Label.Due : Label.Of("orange")).Dot(p)), Margin = new(0, 10, 7, 0),
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
         }.In(cell);
         var count = events.Count(e => e.On(day));
@@ -100,14 +101,10 @@ public sealed partial class MonthView : Grid
     private void Bar(Grid row, Segment s, DateOnly start, int month, Palette p)
     {
         var label = Label.Of(s.Event.Color);
-        var filled = s.Event.AllDay || s.Event.MultiDay;
         var dim = Enumerable.Range(s.From, s.To - s.From + 1).All(c => start.AddDays(c).Month != month);
-        var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
-        if (!filled) new Border { Width = 3, Height = lane * .62, CornerRadius = new(1.5), Background = Ui.Brush(label.Dot(p)), VerticalAlignment = VerticalAlignment.Center }.In(line);
-        Ui.Text(s.Event.Name, chip, filled || label.Key is not null ? label.Text(p) : p.Ink).In(line);
         new Border
         {
-            Child = line, Background = filled ? Ui.Brush(label.Soft(p)) : Ui.Clear, CornerRadius = new(4), Margin = new(3, 1, 3, 1), Padding = new(filled ? 6 : 2, 0, 2, 0),
+            Child = Ui.Text(s.Event.Name, chip, label.Text(p), FontWeights.Medium), Background = Ui.Brush(label.Soft(p)), CornerRadius = new(5), Margin = new(2, 1, 2, 1), Padding = new(6, 0, 4, 1),
             Opacity = dim ? .45 : 1, IsHitTestVisible = false,
         }.At(s.From, s.Lane + 1, s.To - s.From + 1).In(row);
     }

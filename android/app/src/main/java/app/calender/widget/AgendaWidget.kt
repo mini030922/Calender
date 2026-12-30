@@ -99,12 +99,12 @@ fun AgendaContent(today: LocalDate, events: List<Event>, is24: Boolean, opacity:
     val lines = lines(today, events)
     Column(GlanceModifier.widgetSurface(opacity)) {
         Row(
-            GlanceModifier.fillMaxWidth().height(56.dp).padding(start = 18.dp, end = 6.dp).opens(context, today),
+            GlanceModifier.fillMaxWidth().height(56.dp).widgetHead().padding(start = 18.dp, end = 6.dp).opens(context, today),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("${today.dayOfMonth}일", style = text(28.sp, WidgetColor.ink, FontWeight.Bold), maxLines = 1)
+            Text("${today.dayOfMonth}일", style = text(30.sp, WidgetColor.onHead, FontWeight.Bold), maxLines = 1)
             Spacer(GlanceModifier.width(8.dp))
-            Text(today.dayOfWeek.long(), GlanceModifier.defaultWeight(), style = text(18.sp, WidgetColor.day(today.dayOfWeek.value % 7, WidgetColor.sub)), maxLines = 1)
+            Text(today.dayOfWeek.long(), GlanceModifier.defaultWeight(), style = text(18.sp, WidgetColor.headSub), maxLines = 1)
             AddButton(today)
         }
         if (lines.none { it is Line.Item }) {

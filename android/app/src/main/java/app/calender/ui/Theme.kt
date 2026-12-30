@@ -8,8 +8,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -18,31 +20,53 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 import app.calender.R
+import java.time.LocalDate
 
-/** DESIGN.md의 색. 빨강과 파랑은 일요일과 토요일에만 쓴다(빨강은 삭제와 오류에도). */
+/** DESIGN.md의 색. 빨강과 파랑은 일요일과 토요일에만 쓴다(빨강은 삭제와 오류, 끝나는 할 일에도). */
 @Immutable
 data class Palette(
-    val bg: Color, val surface: Color, val ink: Color, val sub: Color, val line: Color,
+    val dark: Boolean, val bg: Color, val surface: Color, val ink: Color, val sub: Color, val line: Color,
     val accent: Color, val onAccent: Color, val accentSoft: Color, val onAccentSoft: Color,
     val sunday: Color, val saturday: Color,
 )
 
-val LightPalette = Palette(
-    bg = Color(0xFFFFFFFF), surface = Color(0xFFF3F5F4), ink = Color(0xFF1A1C1E), sub = Color(0xFF5F656D), line = Color(0xFFE6E9EB),
-    accent = Color(0xFF1E6B52), onAccent = Color(0xFFFFFFFF), accentSoft = Color(0xFFDCEEE6), onAccentSoft = Color(0xFF154D3B),
-    sunday = Color(0xFFC8372D), saturday = Color(0xFF2C62B4),
-)
-val DarkPalette = Palette(
-    bg = Color(0xFF121416), surface = Color(0xFF1D2023), ink = Color(0xFFECEEF0), sub = Color(0xFF9BA2AA), line = Color(0xFF2A2E32),
-    accent = Color(0xFF7FCBAE), onAccent = Color(0xFF0B3225), accentSoft = Color(0xFF1F3F33), onAccentSoft = Color(0xFFBFE6D6),
-    sunday = Color(0xFFF08A80), saturday = Color(0xFF8DB4F0),
-)
+/** 달마다 다른 머리 색. 흰 글자를 얹으며, 강조색도 이번 달의 색에서 만든다. */
+object MonthColor {
+    private val all = longArrayOf(
+        0xFF2B67AE, 0xFF5A57B8, 0xFF4F7A1C, 0xFF8156AE, 0xFF2B7549, 0xFF0B7079,
+        0xFF0A689B, 0xFF2857B0, 0xFF76680F, 0xFFA35A10, 0xFF6A5B47, 0xFF17614A,
+    )
+
+    fun of(month: Int) = Color(all[month - 1])
+    fun head(month: Int, dark: Boolean) = if (dark) lerp(of(month), Color.Black, .23f) else of(month)
+    /** 머리 위의 보조 글자. */
+    fun headSub(month: Int, dark: Boolean) = lerp(head(month, dark), Color.White, if (dark) .8f else .9f)
+}
+
+fun lightPalette(month: Int) = MonthColor.of(month).let { c ->
+    Palette(
+        dark = false, bg = Color.White, surface = Color(0xFFF2F6F4), ink = Color(0xFF18221F), sub = Color(0xFF566661), line = Color(0xFFE3EAE7),
+        accent = c, onAccent = Color.White, accentSoft = lerp(c, Color.White, .85f), onAccentSoft = lerp(c, Color.Black, .25f),
+        sunday = Color(0xFFC5362B), saturday = Color(0xFF2E66CC),
+    )
+}
+
+fun darkPalette(month: Int) = MonthColor.of(month).let { c ->
+    Palette(
+        dark = true, bg = Color(0xFF131917), surface = Color(0xFF1E2624), ink = Color(0xFFEDF3F0), sub = Color(0xFF9FAFA9), line = Color(0xFF2B3532),
+        accent = lerp(c, Color.White, .55f), onAccent = lerp(c, Color.Black, .65f), accentSoft = lerp(c, Color.Black, .5f), onAccentSoft = lerp(c, Color.White, .8f),
+        sunday = Color(0xFFFF9A8F), saturday = Color(0xFF94B8FF),
+    )
+}
 
 private val Pretendard = FontFamily(
     Font(R.font.pretendard_regular, FontWeight.Normal),
     Font(R.font.pretendard_medium, FontWeight.Medium),
     Font(R.font.pretendard_semibold, FontWeight.SemiBold),
 )
+
+/** 달과 날짜의 큰 숫자, 날짜 제목에만 쓴다. */
+private val DoHyeon = FontFamily(Font(R.font.dohyeon))
 
 private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
     fontFamily = Pretendard, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight,
@@ -53,7 +77,10 @@ private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) 
 
 /** 글자 역할. 화면에서는 이 이름만 쓴다. */
 object Type {
-    val month = style(32, 40, FontWeight.SemiBold)
+    /** 색 머리의 큰 숫자. 크기는 머리 높이에 맞춰 정한다. */
+    val number = style(72, 76).copy(fontFamily = DoHyeon)
+    val numberUnit = style(24, 30).copy(fontFamily = DoHyeon)
+    val dayTitle = style(22, 30).copy(fontFamily = DoHyeon)
     val title = style(24, 32, FontWeight.SemiBold)
     val heading = style(18, 26, FontWeight.SemiBold)
     val body = style(16, 24)
@@ -64,12 +91,12 @@ object Type {
     val chip = style(10, 14, FontWeight.Medium)
 }
 
-val LocalPalette = staticCompositionLocalOf { LightPalette }
+val LocalPalette = staticCompositionLocalOf { lightPalette(LocalDate.now().monthValue) }
 val palette: Palette @Composable get() = LocalPalette.current
 
 @Composable
-fun CalenderTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val p = if (dark) DarkPalette else LightPalette
+fun CalenderTheme(dark: Boolean = isSystemInDarkTheme(), month: Int = LocalDate.now().monthValue, content: @Composable () -> Unit) {
+    val p = remember(dark, month) { if (dark) darkPalette(month) else lightPalette(month) }
     val base = if (dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
         primary = p.accent, onPrimary = p.onAccent, primaryContainer = p.accentSoft, onPrimaryContainer = p.onAccentSoft,
@@ -85,7 +112,7 @@ fun CalenderTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable ()
     val d = Typography()
     val type = Typography(
         displayLarge = d.displayLarge.copy(fontFamily = Pretendard), displayMedium = d.displayMedium.copy(fontFamily = Pretendard),
-        displaySmall = d.displaySmall.copy(fontFamily = Pretendard), headlineLarge = Type.month, headlineMedium = Type.title,
+        displaySmall = d.displaySmall.copy(fontFamily = Pretendard), headlineLarge = Type.title, headlineMedium = Type.title,
         headlineSmall = Type.title, titleLarge = Type.title, titleMedium = Type.heading, titleSmall = Type.labelStrong,
         bodyLarge = Type.body, bodyMedium = Type.label, bodySmall = Type.label,
         labelLarge = Type.labelStrong, labelMedium = Type.labelStrong, labelSmall = Type.day,

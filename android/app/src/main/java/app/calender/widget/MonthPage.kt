@@ -51,9 +51,9 @@ fun monthEvents(context: Context, today: LocalDate): Flow<List<Event>> {
     return context.repository.between(weeks.first(), weeks.last().plusDays(6))
 }
 
-private val Header = 52.dp
-private val Weekdays = 22.dp
-private val Bottom = 10.dp
+private val Header = 56.dp
+private val Weekdays = 26.dp
+private val Bottom = 6.dp
 private val Side = 8.dp
 private val LaneHeight = 16.dp
 
@@ -67,14 +67,16 @@ fun MonthBody(today: LocalDate, events: List<Event>, note: String? = null) {
     val maxLanes = if (size.width >= 280.dp) ((rowHeight - 26.dp) / LaneHeight).toInt().coerceIn(0, 3) else 0
     Column(GlanceModifier.fillMaxSize()) {
         Row(
-            GlanceModifier.fillMaxWidth().height(Header).padding(start = 18.dp, end = 6.dp).opens(context, today),
+            GlanceModifier.fillMaxWidth().height(Header).widgetHead().padding(start = 18.dp, end = 6.dp).opens(context, today),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("${month.monthValue}월", GlanceModifier.defaultWeight(), style = text(28.sp, WidgetColor.ink, FontWeight.Bold), maxLines = 1)
+            Text("${month.monthValue}월", style = text(30.sp, WidgetColor.onHead, FontWeight.Bold), maxLines = 1)
+            Spacer(GlanceModifier.width(8.dp))
+            Text("${month.year}", GlanceModifier.defaultWeight(), style = text(16.sp, WidgetColor.headSub), maxLines = 1)
             SyncButton(note)
             AddButton(today)
         }
-        Row(GlanceModifier.fillMaxWidth().height(Weekdays).padding(horizontal = Side)) {
+        Row(GlanceModifier.fillMaxWidth().height(Weekdays).padding(start = Side, end = Side, top = 4.dp)) {
             WEEKDAYS.forEachIndexed { i, name ->
                 Text(name, GlanceModifier.defaultWeight(), style = text(13.sp, WidgetColor.day(i, WidgetColor.sub)).copy(textAlign = TextAlign.Center))
             }
@@ -105,7 +107,7 @@ private fun Day(
     val label = "${day.short()}${if (day == today) ", 오늘" else ""}${if (count == 0) "" else ", 일정 ${count}개"}"
     Column(modifier.opens(context, day).semantics { contentDescription = label }, horizontalAlignment = Alignment.CenterHorizontally) {
         val number = GlanceModifier.size(25.dp)
-        Box(if (day == today) number.background(ImageProvider(R.drawable.widget_today)) else number, contentAlignment = Alignment.Center) {
+        Box(if (day == today) number.background(WidgetColor.accent).cornerRadius(8.dp) else number, contentAlignment = Alignment.Center) {
             Text(
                 day.dayOfMonth.toString(),
                 style = text(
@@ -152,20 +154,10 @@ private fun Titles(segments: List<Segment>, maxLanes: Int, weekStart: LocalDate,
 
 @Composable
 private fun Title(event: Event, inMonth: Boolean, modifier: GlanceModifier) {
-    val filled = event.allDay || event.isMultiDay
     Box(modifier.fillMaxHeight().padding(horizontal = 1.dp, vertical = 1.dp)) {
-        val box = GlanceModifier.fillMaxWidth().fillMaxHeight().padding(horizontal = if (filled) 4.dp else 1.dp)
         Box(
-            if (filled) box.background(eventColor(event.color) { it.soft }).cornerRadius(3.dp) else box,
+            GlanceModifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 3.dp).background(eventColor(event.color) { if (inMonth) it.soft else it.soft.copy(alpha = .45f) }).cornerRadius(4.dp),
             contentAlignment = Alignment.CenterStart,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-            if (!filled) {
-                Box(GlanceModifier.width(2.dp).height(11.dp).background(eventColor(event.color) { it.dot }).cornerRadius(1.dp)) {}
-                Spacer(GlanceModifier.width(2.dp))
-            }
-            Text(event.titleOrDefault(), style = text(11.sp, if (!inMonth) WidgetColor.faint else if (filled || EventColor.of(event.color) != EventColor.DEFAULT) eventColor(event.color) { it.text } else WidgetColor.ink), maxLines = 1)
-            }
-        }
+        ) { Text(event.titleOrDefault(), style = text(11.sp, eventColor(event.color) { it.text }, FontWeight.Medium), maxLines = 1) }
     }
 }

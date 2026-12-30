@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -86,7 +87,7 @@ fun MonthGrid(
     todoDays: Set<LocalDate> = emptySet(),
     endDays: Set<LocalDate> = emptySet(),
 ) = GridFontScale {
-    val numberArea = 28.dp * gridScale
+    val numberArea = 30.dp * gridScale
     val laneHeight = 16.dp * gridScale
     val weeks = remember(month) { weeksOf(month) }
     val segments = remember(month, events) { weeks.map { layoutWeek(it, events) } }
@@ -98,6 +99,7 @@ fun MonthGrid(
             weeks.forEachIndexed { i, start ->
                 val lanes = shownLanes(segments[i], maxLanes)
                 Box(Modifier.fillMaxWidth().height(row)) {
+                    if (i > 0) HorizontalDivider(color = palette.line)
                     Row {
                         repeat(7) { col ->
                             val day = start.plusDays(col.toLong())
@@ -141,8 +143,8 @@ private fun DayCell(
                     (if (isToday) ", 오늘" else "") + (if (n > 0) ", 일정 ${n}개" else "") + if (hasEnd) ", 끝나는 리마인더 있음" else if (hasTodo) ", 할 일 있음" else ""
             },
     ) {
-        Box(Modifier.align(Alignment.TopCenter).padding(top = 2.dp).size(24.dp * gridScale), contentAlignment = Alignment.Center) {
-            if (isToday) Box(Modifier.fillMaxSize().background(p.accent, CircleShape))
+        Box(Modifier.align(Alignment.TopCenter).padding(top = 4.dp).size(24.dp * gridScale), contentAlignment = Alignment.Center) {
+            if (isToday) Box(Modifier.fillMaxSize().background(p.accent, RoundedCornerShape(8.dp)))
             Text(
                 day.dayOfMonth.toString(),
                 Modifier.alpha(if (inMonth || isToday) 1f else .4f).clearAndSetSemantics {},
@@ -151,7 +153,7 @@ private fun DayCell(
             )
         }
         // 끝내지 않은 할 일이 있는 날
-        if (hasTodo) Box(Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 5.dp).size(6.dp).border(1.5.dp, (if (hasEnd) EventColor.RED else EventColor.ORANGE).shade.dot, CircleShape))
+        if (hasTodo) Box(Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 5.dp).size(6.dp).border(1.5.dp, (if (hasEnd) dueShade else EventColor.ORANGE.shade).dot, CircleShape))
         if (hidden > 0) {
             Text(
                 "+$hidden",
@@ -164,32 +166,20 @@ private fun DayCell(
 
 @Composable
 private fun EventBar(s: Segment, weekStart: LocalDate, month: YearMonth, cell: Dp, numberArea: Dp, laneHeight: Dp) {
-    val p = palette
-    val filled = s.event.allDay || s.event.isMultiDay
-    val color = EventColor.of(s.event.color)
-    val shade = color.shade
+    val shade = EventColor.of(s.event.color).shade
     val dim = (s.startCol..s.endCol).none { YearMonth.from(weekStart.plusDays(it.toLong())) == month }
+    val wide = s.endCol > s.startCol
     Box(
         Modifier
             .offset(x = cell * s.startCol, y = numberArea + laneHeight * s.lane)
             .width(cell * (s.endCol - s.startCol + 1))
             .height(laneHeight)
-            .padding(horizontal = 2.dp, vertical = .5.dp)
+            .padding(horizontal = 1.dp, vertical = 1.dp)
             .alpha(if (dim) .45f else 1f)
             .clip(RoundedCornerShape(4.dp))
-            .background(if (filled) shade.soft else Color.Transparent)
-            .padding(horizontal = if (filled) 4.dp else 1.dp)
+            .background(shade.soft)
+            .padding(horizontal = if (wide) 5.dp else 2.dp)
             .clearAndSetSemantics {},
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        // 시간이 있는 일정은 왼쪽 색 라벨로, 종일과 여러 날 일정은 채운 막대로 구분한다.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-        if (!filled) Box(Modifier.padding(end = 3.dp).width(2.5.dp).height(laneHeight * .65f).background(shade.dot, CircleShape))
-        Text(
-            s.event.titleOrDefault(),
-            color = if (filled || color != EventColor.DEFAULT) shade.text else p.ink,
-            style = Type.chip, maxLines = 1, overflow = TextOverflow.Clip,
-        )
-        }
-    }
+        contentAlignment = if (wide) Alignment.CenterStart else Alignment.Center,
+    ) { Text(s.event.titleOrDefault(), color = shade.text, style = Type.chip, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip) }
 }

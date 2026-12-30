@@ -10,27 +10,51 @@ using Windows.UI.Text;
 
 namespace Calender.App;
 
+/// <summary>달마다 다른 머리 색. 흰 글자를 얹으며, 강조색도 이번 달의 색에서 만든다. 안드로이드 앱과 같은 값이다.</summary>
+public static class MonthColor
+{
+    private static readonly uint[] All = [0x2B67AE, 0x5A57B8, 0x4F7A1C, 0x8156AE, 0x2B7549, 0x0B7079, 0x0A689B, 0x2857B0, 0x76680F, 0xA35A10, 0x6A5B47, 0x17614A];
+    public static Color Of(int month) => Palette.C(All[month - 1]);
+    public static Color Mix(Color a, Color b, double t) { byte M(byte x, byte y) => (byte)Math.Round(x + (y - x) * t); return Color.FromArgb(255, M(a.R, b.R), M(a.G, b.G), M(a.B, b.B)); }
+    public static Color Head(int month, bool dark) => dark ? Mix(Of(month), Colors.Black, .23) : Of(month);
+    /// <summary>머리 위의 보조 글자.</summary>
+    public static Color HeadSub(int month, bool dark) => Mix(Head(month, dark), Colors.White, dark ? .8 : .9);
+    public static Color Accent(int month, bool dark) => dark ? Mix(Of(month), Colors.White, .55) : Of(month);
+}
+
 /// <summary>DESIGN.md의 색. 안드로이드 앱과 같은 값이다.</summary>
 public sealed record Palette(bool Dark, Color Bg, Color Surface, Color Ink, Color Sub, Color Line, Color Accent, Color OnAccent, Color Sunday, Color Saturday)
 {
-    public static readonly Palette Light = new(false, C(0xFFFFFF), C(0xF3F5F4), C(0x1A1C1E), C(0x5F656D), C(0xE6E9EB), C(0x1E6B52), C(0xFFFFFF), C(0xC8372D), C(0x2C62B4));
-    public static readonly Palette Night = new(true, C(0x121416), C(0x1D2023), C(0xECEEF0), C(0x9BA2AA), C(0x2A2E32), C(0x7FCBAE), C(0x0B3225), C(0xF08A80), C(0x8DB4F0));
-    public static Palette For(ElementTheme t) => t == ElementTheme.Dark ? Night : Light;
+    private static Palette? light, night;
+    private static int made;
+    public static Palette For(ElementTheme t)
+    {
+        var m = DateTime.Now.Month;
+        if (m != made || light is null || night is null)
+        {
+            made = m;
+            light = new(false, C(0xFFFFFF), C(0xF2F6F4), C(0x18221F), C(0x566661), C(0xE3EAE7), MonthColor.Accent(m, false), Colors.White, C(0xC5362B), C(0x2E66CC));
+            night = new(true, C(0x131917), C(0x1E2624), C(0xEDF3F0), C(0x9FAFA9), C(0x2B3532), MonthColor.Accent(m, true), MonthColor.Mix(MonthColor.Of(m), Colors.Black, .65), C(0xFF9A8F), C(0x94B8FF));
+        }
+        return t == ElementTheme.Dark ? night : light;
+    }
     public static Color C(uint rgb) => Color.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
     public Color Day(int col, Color weekday) => col switch { 0 => Sunday, 6 => Saturday, _ => weekday };
 }
 
-/// <summary>일정 라벨. Dot은 표시점, Soft는 막대 바탕, Text는 막대 안의 글자.</summary>
+/// <summary>일정 라벨. Dot은 표시점, Soft는 막대 바탕, Text는 막대 안의 글자. Key는 처음 정한 이름이라 지금 색과 다를 수 있다.</summary>
 public sealed record Label(string? Key, string Name, Color[] Light, Color[] Night)
 {
     private static Label L(string? key, string name, uint a, uint b, uint c, uint d, uint e, uint f) => new(key, name, [Palette.C(a), Palette.C(b), Palette.C(c)], [Palette.C(d), Palette.C(e), Palette.C(f)]);
     public static readonly Label[] All =
     [
-        L(null, "일반", 0x1E6B52, 0xDCEEE6, 0x154D3B, 0x7FCBAE, 0x1F3F33, 0xBFE6D6), L("blue", "수업", 0x1F5FBF, 0xDDE8FA, 0x1B4A91, 0x8DB4F0, 0x1E3152, 0xC3D8FA),
-        L("purple", "공부", 0x7A4CC2, 0xEAE1F8, 0x5A3597, 0xB99AF0, 0x35264F, 0xDCCBFA), L("pink", "약속", 0xC2407F, 0xFADFEB, 0x94295D, 0xF09AC0, 0x4A2236, 0xFAC9DF),
-        L("red", "시험, 마감", 0xC8372D, 0xFBE1DE, 0x9A261E, 0xF08A80, 0x4C2320, 0xFAC8C2), L("orange", "알바, 일", 0xC4640F, 0xFCE6D2, 0x8A4304, 0xF0A868, 0x47301A, 0xFAD7B5),
-        L("yellow", "기념일", 0xB08A10, 0xF8EBBF, 0x6B5000, 0xE0C050, 0x3F3614, 0xF3E2A0), L("gray", "기타", 0x6E757D, 0xE6E9EB, 0x454A51, 0x9BA2AA, 0x2F3438, 0xD5DADF),
+        L(null, "일반", 0x35803F, 0x35803F, 0xFFFFFF, 0x7CC98A, 0x35803F, 0xFFFFFF), L("blue", "수업", 0x2E66CC, 0x2E66CC, 0xFFFFFF, 0x8DB4F0, 0x2E66CC, 0xFFFFFF),
+        L("purple", "공부", 0x6A4FCB, 0x6A4FCB, 0xFFFFFF, 0xB7A4F5, 0x6A4FCB, 0xFFFFFF), L("pink", "약속", 0x0E7C86, 0x0E7C86, 0xFFFFFF, 0x5CC5CF, 0x0E7C86, 0xFFFFFF),
+        L("red", "시험, 마감", 0x2A3158, 0x2A3158, 0xFFFFFF, 0xD5DBF7, 0xD5DBF7, 0x1C2247), L("orange", "알바, 일", 0xF5B23E, 0xF5B23E, 0x3A2600, 0xF5B23E, 0xF5B23E, 0x3A2600),
+        L("yellow", "기념일", 0xB4BF1E, 0xD6E04E, 0x2C3300, 0xD6E04E, 0xD6E04E, 0x2C3300), L("gray", "기타", 0x5B6874, 0x5B6874, 0xFFFFFF, 0x9BA8B4, 0x5B6874, 0xFFFFFF),
     ];
+    /// <summary>끝나는 날이거나 지난 할 일. 붉은색은 여기에만 쓴다.</summary>
+    public static readonly Label Due = L("due", "종료", 0xC5362B, 0xC5362B, 0xFFFFFF, 0xFF9A8F, 0xC5362B, 0xFFFFFF);
     public static Label Of(string? key) => All.FirstOrDefault(l => l.Key == key) ?? All[0];
     private Color[] In(Palette p) => p.Dark ? Night : Light;
     public Color Dot(Palette p) => In(p)[0];
@@ -42,6 +66,9 @@ public sealed record Label(string? Key, string Name, Color[] Light, Color[] Nigh
 public static class Ui
 {
     public static readonly FontFamily Font = new("ms-appx:///Assets/PretendardVariable.ttf#Pretendard Variable");
+    /// <summary>달과 날짜의 큰 숫자, 날짜 제목에만 쓴다.</summary>
+    public static readonly FontFamily Big = new("ms-appx:///Assets/DoHyeon.ttf#Do Hyeon");
+    public static TextBlock Number(string text, double size, Color color) { var t = Text(text, size, color); t.FontFamily = Big; t.TextLineBounds = TextLineBounds.Tight; t.VerticalAlignment = VerticalAlignment.Bottom; return t; }
     public static readonly bool Is24 = CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains('H');
     public static SolidColorBrush Brush(Color c, double alpha = 1) => new(Color.FromArgb((byte)(c.A * alpha), c.R, c.G, c.B));
     public static readonly SolidColorBrush Clear = new(Colors.Transparent);

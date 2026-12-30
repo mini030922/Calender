@@ -31,12 +31,14 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -83,7 +85,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         if (savedInstanceState == null) handle(intent)
         setContent {
-            CalenderTheme {
+            val monthNow by model.today.collectAsStateWithLifecycle()
+            CalenderTheme(month = monthNow.monthValue) {
                 val index by model.index.collectAsStateWithLifecycle()
                 val today by model.today.collectAsStateWithLifecycle()
                 val selected by model.selected.collectAsStateWithLifecycle()
@@ -101,6 +104,11 @@ class MainActivity : ComponentActivity() {
                 var showSettings by remember { mutableStateOf(false) }
                 LaunchedEffect(selected) { syncCenter.view(YearMonth.from(selected)) }
                 val settings = @Composable { SettingsButton(sync.error != null, update.available != null) { showSettings = true } }
+
+                // 색 머리 위에서는 흰 글자, 덮는 화면에서는 바탕에 맞춘다.
+                val covered = editing != null || editingTodo != null || showSettings
+                val lightBars = covered && !palette.dark
+                SideEffect { WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = lightBars }
 
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {

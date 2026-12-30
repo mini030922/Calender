@@ -13,17 +13,20 @@ public static class Lists
     public static FrameworkElement Event(CalEvent e, DateOnly day, Palette p, Action open)
     {
         var (first, second) = Core.Text.TimeOn(e, day, Ui.Is24);
-        var g = Ui.Columns(new(84), new(14), Ui.Star);
-        g.MinHeight = 48;
+        var label = Label.Of(e.Color);
+        var ink = label.Text(p);
+        var g = Ui.Columns(new(84), Ui.Star);
         var time = new StackPanel { VerticalAlignment = VerticalAlignment.Center }.At(0).In(g);
-        Ui.Text(first, 14, p.Ink, FontWeights.Medium).In(time);
-        if (second is not null) Ui.Text(second, 12, p.Sub).In(time);
-        new Border { Width = 4, Height = 32, CornerRadius = new(2), Background = Ui.Brush(Label.Of(e.Color).Dot(p)), HorizontalAlignment = HorizontalAlignment.Left }.At(1).In(g);
-        var body = new StackPanel { VerticalAlignment = VerticalAlignment.Center }.At(2).In(g);
-        Ui.Text(e.Name, 15, p.Ink, FontWeights.Medium).In(body);
+        Ui.Text(first, 14, ink, FontWeights.SemiBold).In(time);
+        if (second is not null) Ui.Text(second, 12, ink).In(time);
+        var body = new StackPanel { VerticalAlignment = VerticalAlignment.Center }.At(1).In(g);
+        Ui.Text(e.Name, 15.5, ink, FontWeights.SemiBold).In(body);
         var more = string.Join(", ", new[] { e.Repeat?.Label(e.Date), e.Note.Split('\n')[0] }.Where(x => !string.IsNullOrEmpty(x)));
-        if (more.Length > 0) Ui.Text(more, 12.5, p.Sub).In(body);
-        return Row(g, $"{e.Name}, {first}", open);
+        if (more.Length > 0) Ui.Text(more, 12.5, ink).In(body);
+        // 색은 안쪽 판에 칠한다. 버튼에 칠하면 마우스를 올렸을 때 기본 색으로 바뀌어 글자가 안 보인다.
+        var block = Row(new Border { Child = g, Background = Ui.Brush(label.Soft(p)), CornerRadius = new(12), Padding = new(14, 6, 12, 7), MinHeight = 52 }, $"{e.Name}, {first}", open);
+        block.Padding = new(2); block.CornerRadius = new(14); block.Margin = new(0, 1, 0, 1);
+        return block;
     }
 
     public static FrameworkElement Task(Todo t, DateOnly today, DateOnly day, Palette p, Action toggle, Action open)
@@ -37,12 +40,12 @@ public static class Lists
         var title = Ui.Text(t.Name, 15, t.Done ? p.Sub : p.Ink, FontWeights.Medium, t.Done ? .6 : 1).At(0).In(line);
         if (t.Done) title.TextDecorations = TextDecorations.Strikethrough;
         var ends = t.EndsOn(day);
-        var label = Label.Of(ends ? "red" : t.Shared ? "purple" : "orange");
         var late = !ends && t.Overdue(today);
+        var label = ends || late ? Label.Due : Label.Of(t.Shared ? "purple" : "orange");
         new Border
         {
             Background = Ui.Brush(label.Soft(p)), CornerRadius = new(6), Padding = new(8, 2, 8, 3), Margin = new(10, 0, 0, 0), Opacity = t.Done ? .5 : 1, VerticalAlignment = VerticalAlignment.Center,
-            Child = Ui.Text(t.Label(today, day) + (late ? " 지남" : ""), 12, late ? p.Sunday : label.Text(p), FontWeights.Medium),
+            Child = Ui.Text(t.Label(today, day) + (late ? " 지남" : ""), 12, label.Text(p), FontWeights.Medium),
         }.At(1).In(line);
         Row(line, t.Name, open).At(1).In(g);
         return g;

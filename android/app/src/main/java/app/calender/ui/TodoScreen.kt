@@ -92,22 +92,17 @@ fun TodoScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = onAdd, shape = CircleShape, containerColor = palette.accent, contentColor = palette.onAccent,
+                onClick = onAdd, shape = RoundedCornerShape(18.dp), containerColor = palette.accent, contentColor = palette.onAccent,
                 elevation = FloatingActionButtonDefaults.elevation(3.dp, 3.dp, 3.dp, 3.dp),
             ) { Icon(painterResource(R.drawable.ic_add), "리마인더 추가") }
         },
     ) { inner ->
-        LazyColumn(Modifier.padding(inner).fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
-            item(key = "header") {
-                Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 20.dp, end = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.weight(1f)) {
-                        Text("${today.dayOfMonth}일", Modifier.alignByBaseline().semantics { heading() }, color = palette.ink, style = Type.month)
-                        Text("${today.monthValue}월 ${today.dayOfWeek.long()}", Modifier.alignByBaseline().padding(start = 8.dp), color = palette.sub, style = Type.body)
-                    }
-                    if (now.any { it.done }) TextButton(onClick = onClearDone) { Text("완료 지우기", color = palette.sub, style = Type.labelStrong) }
-                    settings()
-                }
-            }
+        Column(Modifier.padding(bottom = inner.calculateBottomPadding()).fillMaxSize()) {
+        ColorHeader(today.monthValue, today.dayOfMonth, "일, ${today.dayOfWeek.long()}", "${today.monthValue}월 ${today.dayOfMonth}일 ${today.dayOfWeek.long()}") {
+            if (now.any { it.done }) TextButton(onClick = onClearDone) { Text("완료 지우기", color = Color.White, style = Type.labelStrong) }
+            settings()
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 12.dp, bottom = 88.dp)) {
             if (now.isEmpty()) item(key = "empty") {
                 Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onAdd).padding(horizontal = 20.dp), contentAlignment = Alignment.CenterStart) {
                     Text("할 일이 없어요. 눌러서 추가하세요.", color = palette.sub, style = Type.label)
@@ -118,6 +113,7 @@ fun TodoScreen(
                 Text("예정", Modifier.padding(start = 20.dp, top = 28.dp, bottom = 4.dp).semantics { heading() }, color = palette.ink, style = Type.heading)
             }
             items(later, key = { it.id }) { t -> TodoRow(t, today, { onToggle(t) }, { onOpen(t) }, Modifier.animateItem()) }
+        }
         }
     }
 }
@@ -134,11 +130,11 @@ fun TodoRow(todo: Todo, today: LocalDate, onToggle: () -> Unit, onOpen: () -> Un
             contentAlignment = Alignment.Center,
         ) {
             if (todo.done) {
-                Box(Modifier.size(22.dp).alpha(.5f).background(p.accent, CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(22.dp).alpha(.6f).background(p.accent, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = p.onAccent)
                 }
             } else {
-                Box(Modifier.size(22.dp).border(2.dp, p.sub, CircleShape))
+                Box(Modifier.size(22.dp).border(2.dp, p.sub, RoundedCornerShape(7.dp)))
             }
         }
         Text(
@@ -154,12 +150,12 @@ fun TodoRow(todo: Todo, today: LocalDate, onToggle: () -> Unit, onOpen: () -> Un
 @Composable
 private fun TodoLabel(todo: Todo, today: LocalDate, day: LocalDate) {
     val ends = todo.endsOn(day)
-    val shade = (if (ends) EventColor.RED else todo.labelColor).shade
     val late = !ends && todo.overdue(today)
+    val shade = if (ends || late) dueShade else todo.labelColor.shade
     Text(
         todo.label(today, day) + if (late) " 지남" else "",
         Modifier.padding(start = 12.dp).alpha(if (todo.done) .5f else 1f).background(shade.soft, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
-        color = if (late) palette.sunday else shade.text, style = Type.day, maxLines = 1,
+        color = shade.text, style = Type.day, maxLines = 1,
     )
 }
 

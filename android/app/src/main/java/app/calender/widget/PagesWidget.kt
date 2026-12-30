@@ -65,6 +65,8 @@ import app.calender.domain.timeOn
 import app.calender.domain.titleOrDefault
 import app.calender.syncCenter
 import app.calender.todos
+import app.calender.ui.Shade
+import androidx.compose.ui.graphics.Color
 import app.calender.ui.EventColor
 import app.calender.ui.labelColor
 import kotlinx.coroutines.NonCancellable
@@ -150,9 +152,9 @@ class SyncNow : ActionCallback {
 
 @Composable
 fun SyncButton(note: String?) {
-    if (note != null) Text(note, style = text(14.sp, WidgetColor.sub), maxLines = 1)
+    if (note != null) Text(note, style = text(14.sp, WidgetColor.headSub), maxLines = 1)
     Box(GlanceModifier.size(48.dp).clickable(actionRunCallback<SyncNow>()), contentAlignment = Alignment.Center) {
-        Image(ImageProvider(R.drawable.ic_sync), "동기화", GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(if (note == null) WidgetColor.sub else WidgetColor.accent))
+        Image(ImageProvider(R.drawable.ic_sync), "동기화", GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(WidgetColor.onHead))
     }
 }
 
@@ -205,12 +207,12 @@ private fun TodayPage(today: LocalDate, events: List<Event>, todos: List<Todo>, 
     }
     Column(GlanceModifier.fillMaxSize()) {
         Row(
-            GlanceModifier.fillMaxWidth().height(48.dp).padding(start = 18.dp, end = 6.dp, top = 6.dp).opens(context, today),
+            GlanceModifier.fillMaxWidth().height(56.dp).widgetHead().padding(start = 18.dp, end = 6.dp).opens(context, today),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("${today.dayOfMonth}일", style = text(28.sp, WidgetColor.ink, FontWeight.Bold), maxLines = 1)
+            Text("${today.dayOfMonth}일", style = text(30.sp, WidgetColor.onHead, FontWeight.Bold), maxLines = 1)
             Spacer(GlanceModifier.width(8.dp))
-            Text(today.dayOfWeek.long(), GlanceModifier.defaultWeight(), style = text(18.sp, WidgetColor.day(today.dayOfWeek.value % 7, WidgetColor.sub)), maxLines = 1)
+            Text(today.dayOfWeek.long(), GlanceModifier.defaultWeight(), style = text(18.sp, WidgetColor.headSub), maxLines = 1)
             SyncButton(note)
         }
         if (scrolls) LazyColumn(GlanceModifier.fillMaxSize()) { items(lines) { TodayRow(it, today, is24) } }
@@ -237,17 +239,20 @@ private fun TodayRow(line: TodayLine, today: LocalDate, is24: Boolean) {
 @Composable
 private fun EventLine(event: Event, today: LocalDate, is24: Boolean) {
     val (start, end) = event.timeOn(today, is24)
-    Row(
-        GlanceModifier.fillMaxWidth().height(50.dp).padding(horizontal = 18.dp).opens(LocalContext.current, today),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(GlanceModifier.width(92.dp)) {
-            Text(start, style = text(17.sp, WidgetColor.ink, FontWeight.Medium), maxLines = 1)
-            if (end != null) Text(end, style = text(14.sp, WidgetColor.sub), maxLines = 1)
+    val context = LocalContext.current
+    val ink = eventColor(event.color) { it.text }
+    Box(GlanceModifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp)) {
+        Row(
+            GlanceModifier.fillMaxWidth().height(50.dp).background(eventColor(event.color) { it.soft }).cornerRadius(12.dp).padding(horizontal = 12.dp).opens(context, today),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(GlanceModifier.width(86.dp)) {
+                Text(start, style = text(16.sp, ink, FontWeight.Medium), maxLines = 1)
+                if (end != null) Text(end, style = text(13.sp, ink), maxLines = 1)
+            }
+            Spacer(GlanceModifier.width(8.dp))
+            Text(event.titleOrDefault(), GlanceModifier.defaultWeight(), style = text(18.sp, ink, FontWeight.Bold), maxLines = 1)
         }
-        Box(GlanceModifier.width(4.dp).height(34.dp).background(eventColor(event.color) { it.dot }).cornerRadius(2.dp)) {}
-        Spacer(GlanceModifier.width(10.dp))
-        Text(event.titleOrDefault(), GlanceModifier.defaultWeight(), style = text(19.sp, WidgetColor.ink, FontWeight.Medium), maxLines = 1)
     }
 }
 
@@ -273,11 +278,12 @@ private fun TodoLine(todo: Todo, today: LocalDate, open: Action) {
                 maxLines = 1,
             )
             Spacer(GlanceModifier.width(8.dp))
-            val key = if (todo.endsOn(today)) EventColor.RED.key else todo.labelColor.key
-            Box(GlanceModifier.background(eventColor(key) { if (todo.done) it.soft.copy(alpha = .5f) else it.soft }).cornerRadius(6.dp).padding(horizontal = 7.dp, vertical = 2.dp)) {
+            val alert = todo.endsOn(today) || todo.overdue(today)
+            fun tag(pick: (Shade) -> Color) = if (alert) dueColor(pick) else eventColor(todo.labelColor.key, pick)
+            Box(GlanceModifier.background(tag { if (todo.done) it.soft.copy(alpha = .35f) else it.soft }).cornerRadius(6.dp).padding(horizontal = 7.dp, vertical = 2.dp)) {
                 Text(
                     todo.label(today),
-                    style = text(14.sp, if (todo.done) WidgetColor.faint else if (todo.overdue(today)) WidgetColor.sunday else eventColor(key) { it.text }, FontWeight.Medium),
+                    style = text(14.sp, if (todo.done) WidgetColor.sub else tag { it.text }, FontWeight.Medium),
                     maxLines = 1,
                 )
             }

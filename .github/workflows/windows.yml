@@ -28,7 +28,12 @@ jobs:
       - name: 병합, 저장, 동기화 테스트
         run: dotnet test windows/Core.Tests -c Release
       - name: 앱 빌드
-        run: dotnet publish windows/App -c Release -o out/Calender
+        shell: pwsh
+        run: |
+          dotnet publish windows/App -c Release -o out/Calender
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem out/Calender -Recurse -Include *.pri,*.xbf | ForEach-Object { "SMOKE 스타일 파일 $($_.Name) $($_.Length)" }
+          if (-not (Test-Path out/Calender/Calender.pri)) { "SMOKE Calender.pri 없음"; exit 1 }
       - name: 앱을 띄워 화면 그리기
         shell: pwsh
         run: |

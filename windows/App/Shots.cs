@@ -17,6 +17,9 @@ internal static class Shots
         try
         {
             Directory.CreateDirectory(folder);
+            // App.xaml이 배포본에 들어 있지 않으면 컨트롤이 옛 모양으로 나온다.
+            if (!Application.Current.Resources.TryGetValue("ContentControlThemeFontFamily", out var font) || font is not Microsoft.UI.Xaml.Media.FontFamily { Source: var source } || !source.Contains("Pretendard"))
+                throw new InvalidOperationException("앱 스타일을 읽지 못했어요");
             using var store = new Store(":memory:");
             Fill(store);
             foreach (var theme in new[] { ElementTheme.Light, ElementTheme.Dark })

@@ -96,10 +96,12 @@ public partial class App : Application
         var colors = new ResourceDictionary();
         colors.ThemeDictionaries["Light"] = new ResourceDictionary
         {
+            ["ContentDialogBackground"] = Ui.Brush(Palette.For(ElementTheme.Light).Surface), ["ContentDialogTopOverlay"] = Ui.Brush(Palette.For(ElementTheme.Light).Bg), ["ContentDialogBorderBrush"] = Ui.Brush(Palette.For(ElementTheme.Light).Line),
             ["SystemAccentColor"] = light, ["SystemAccentColorDark1"] = light, ["SystemAccentColorDark2"] = MonthColor.Mix(light, Microsoft.UI.Colors.Black, .25),
         };
         colors.ThemeDictionaries["Dark"] = new ResourceDictionary
         {
+            ["ContentDialogBackground"] = Ui.Brush(Palette.For(ElementTheme.Dark).Bg), ["ContentDialogTopOverlay"] = Ui.Brush(Palette.For(ElementTheme.Dark).Surface), ["ContentDialogBorderBrush"] = Ui.Brush(Palette.For(ElementTheme.Dark).Line),
             ["SystemAccentColor"] = dark, ["SystemAccentColorLight2"] = dark, ["SystemAccentColorLight3"] = MonthColor.Mix(dark, Microsoft.UI.Colors.White, .5),
         };
         Resources.MergedDictionaries.Add(colors);

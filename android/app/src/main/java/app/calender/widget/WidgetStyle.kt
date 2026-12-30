@@ -69,7 +69,7 @@ fun text(size: TextUnit, color: ColorProvider, weight: FontWeight = FontWeight.N
 fun GlanceModifier.widgetSurface(opacity: Int): GlanceModifier {
     val base = fillMaxSize().appWidgetBackground()
     if (opacity >= 100) return base.background(ImageProvider(R.drawable.widget_bg))
-    val color get() = both { it.bg.copy(alpha = opacity / 100f) }
+    val color = both { it.bg.copy(alpha = opacity / 100f) }
     return base.background(color).cornerRadius(R.dimen.widget_radius)
 }
 

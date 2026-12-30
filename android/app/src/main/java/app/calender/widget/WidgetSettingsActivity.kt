@@ -16,10 +16,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Slider
@@ -33,6 +31,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import app.calender.ui.MonthColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -99,24 +100,29 @@ fun WidgetSettings(initial: Int, onClose: () -> Unit, onApply: (Int) -> Unit) {
 @Composable
 private fun Sample(percent: Int) {
     val today = remember { LocalDate.now() }
-    Column(
-        Modifier.fillMaxWidth().background(palette.bg.copy(alpha = percent / 100f), RoundedCornerShape(28.dp)).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${today.dayOfMonth}일", color = palette.ink, style = Type.title)
-            Text(today.dayOfWeek.long(), Modifier.padding(start = 8.dp), color = palette.sub, style = Type.body)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(palette.bg.copy(alpha = percent / 100f))) {
+        Row(
+            Modifier.fillMaxWidth().background(MonthColor.head(today.monthValue, palette.dark)).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("${today.dayOfMonth}일", color = Color.White, style = Type.title)
+            Text(today.dayOfWeek.long(), Modifier.padding(start = 8.dp), color = MonthColor.headSub(today.monthValue, palette.dark), style = Type.body)
         }
-        SampleRow("오전 10:00", "팀 회의", EventColor.BLUE)
-        SampleRow("오후 6:30", "저녁 약속", EventColor.DEFAULT)
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SampleRow("오전 10:00", "팀 회의", EventColor.BLUE)
+            SampleRow("오후 6:30", "저녁 약속", EventColor.DEFAULT)
+        }
     }
 }
 
 @Composable
 private fun SampleRow(time: String, title: String, color: EventColor) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(time, Modifier.width(80.dp), color = palette.sub, style = Type.label)
-        Box(Modifier.size(8.dp).background(color.shade.dot, CircleShape))
-        Text(title, Modifier.padding(start = 8.dp), color = palette.ink, style = Type.bodyStrong)
+    val shade = color.shade
+    Row(
+        Modifier.fillMaxWidth().background(shade.soft, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(time, Modifier.width(84.dp), color = shade.text, style = Type.label)
+        Text(title, color = shade.text, style = Type.bodyStrong)
     }
 }

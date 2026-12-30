@@ -62,3 +62,22 @@ jobs:
           awk -v v="## $V" '$0 == v {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > notes.md
           ls -l files
           gh release create "v$V" files/* --target "$GITHUB_SHA" --title "캘린더 $V" --notes-file notes.md --latest
+  verify:
+    needs: [check, publish]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: windows-old, path: old }
+      - name: GitHub에 올린 파일로 업데이트되는지 확인
+        shell: pwsh
+        run: |
+          $v = "${{ needs.check.outputs.version }}"
+          $app = "$env:LOCALAPPDATA\CalenderApp\current"
+          Start-Process (Get-ChildItem old -Recurse -Filter *Setup.exe).FullName -ArgumentList "--silent" -Wait
+          Start-Process "$app\Calender.exe" -ArgumentList "--update-now"
+          $now = ""
+          for ($i = 0; $i -lt 60 -and $now -ne $v; $i++) { Start-Sleep 3; try { $now = ([xml](Get-Content $app/sq.version -ErrorAction Stop)).package.metadata.version } catch { } }
+          "LIVE GitHub에서 받은 버전 $now"
+          if (Test-Path $env:LOCALAPPDATA\Calender\error.log) { Get-Content $env:LOCALAPPDATA\Calender\error.log | ForEach-Object { "LIVE 기록 $_" } }
+          if ($now -ne $v) { exit 1 }

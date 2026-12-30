@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// 두 앱이 같은 버전을 쓴다.
 val appVersion = rootProject.file("../VERSION").readText().trim()
 
 android {

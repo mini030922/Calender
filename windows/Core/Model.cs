@@ -9,6 +9,10 @@ public sealed record CalEvent(string Id, string Title, DateOnly Date, DateOnly E
 {
     public IReadOnlyList<int> Reminders { get; init; } = [];
     public DateTimeOffset UpdatedAt { get; init; }
+    /// <summary>반복 규칙. 저장된 반복 일정과 거기서 계산한 회차에 있다.</summary>
+    public Repeat? Repeat { get; init; }
+    /// <summary>반복 일정의 한 회차면 원래 기록의 id.</summary>
+    public string? SeriesId { get; init; }
 
     /// <summary>00:00에 끝나는 일정은 끝나는 날에 표시하지 않는다.</summary>
     public DateOnly LastDay => !AllDay && EndDate > Date && End == TimeOnly.MinValue ? EndDate.AddDays(-1) : EndDate;
@@ -22,6 +26,8 @@ public sealed record CalEvent(string Id, string Title, DateOnly Date, DateOnly E
     {
         Reminders = r.Get("reminders") is { ValueKind: JsonValueKind.Array } a ? a.EnumerateArray().Where(v => v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out _)).Select(v => v.GetInt32()).ToList() : [],
         UpdatedAt = Stamp.Parse(r.Updated),
+        Repeat = r.Str("freq") is { } freq ? new(freq, r.Get("every")!.Value.GetInt32(), r.Get("weekdays")!.Value.EnumerateArray().Select(v => v.GetInt32()).ToList(),
+            r.Str("until") is { } until ? Text.Day(until) : null, r.Get("skip")!.Value.EnumerateArray().Select(v => Text.Day(v.GetString()!)).ToList()) : null,
     };
 
     /// <summary>모르는 필드는 이전 기록에서 이어받는다.</summary>
@@ -30,6 +36,8 @@ public sealed record CalEvent(string Id, string Title, DateOnly Date, DateOnly E
         var r = (old ?? new Rec([])).With("id", Id).With("title", Title.Trim()).With("date", Text.Iso(Date)).With("endDate", Text.Iso(EndDate))
             .With("startTime", AllDay ? null : Start?.ToString("HH:mm", CultureInfo.InvariantCulture)).With("endTime", AllDay ? null : End?.ToString("HH:mm", CultureInfo.InvariantCulture))
             .With("allDay", AllDay).With("note", Note.Trim()).With("createdAt", old?.Str("createdAt") ?? stamp).With("updatedAt", stamp).With("deleted", Deleted);
+        if (Repeat is { } p) r = r.With("freq", p.Freq).With("every", JsonSerializer.SerializeToElement(p.Every)).With("weekdays", JsonSerializer.SerializeToElement(p.Weekdays))
+            .With("until", p.Until is { } u ? Text.Iso(u) : null).With("skip", JsonSerializer.SerializeToElement(p.Skip.Select(Text.Iso)));
         r = Color is null ? r.Without("color") : r.With("color", Color);
         var times = Reminders.Distinct().Order().ToArray();
         return times.Length == 0 ? r.Without("reminders") : r.With("reminders", JsonSerializer.SerializeToElement(times));

@@ -1,0 +1,709 @@
+[
+  {
+    "name": "first_push",
+    "description": "파일이 없으면 만든다",
+    "input": {
+      "now": "2026-03-20T00:00:00.000Z",
+      "base": [],
+      "local": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [
+            "2027-01-12",
+            "2027-01-19"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "remote": {
+        "repeats": null
+      }
+    },
+    "expected": {
+      "local": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [
+            "2027-01-12",
+            "2027-01-19"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "push": {
+        "repeats": {
+          "schemaVersion": 1,
+          "repeats": [
+            {
+              "id": "r",
+              "title": "수업",
+              "date": "2027-01-05",
+              "endDate": "2027-01-05",
+              "startTime": "10:00",
+              "endTime": "11:00",
+              "allDay": false,
+              "freq": "weekly",
+              "every": 1,
+              "weekdays": [
+                2
+              ],
+              "until": null,
+              "skip": [
+                "2027-01-12",
+                "2027-01-19"
+              ],
+              "note": "",
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-01T00:00:00.000Z",
+              "deleted": false
+            }
+          ]
+        }
+      },
+      "conflicts": [],
+      "heldIds": [],
+      "needMonths": [],
+      "blockedMonths": []
+    }
+  },
+  {
+    "name": "skip_both",
+    "description": "양쪽에서 뺀 날짜는 모두 남고, 되살린 날짜는 사라진다",
+    "input": {
+      "now": "2026-03-20T00:00:00.000Z",
+      "base": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [
+            "2027-01-12",
+            "2027-01-19"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "local": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [
+            "2027-01-12",
+            "2027-01-19",
+            "2027-02-02"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-02T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "remote": {
+        "repeats": {
+          "schemaVersion": 1,
+          "repeats": [
+            {
+              "id": "r",
+              "title": "수업",
+              "date": "2027-01-05",
+              "endDate": "2027-01-05",
+              "startTime": "10:00",
+              "endTime": "11:00",
+              "allDay": false,
+              "freq": "weekly",
+              "every": 1,
+              "weekdays": [
+                2
+              ],
+              "until": null,
+              "skip": [
+                "2027-01-19",
+                "2027-01-26"
+              ],
+              "note": "",
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-03T00:00:00.000Z",
+              "deleted": false
+            }
+          ]
+        }
+      }
+    },
+    "expected": {
+      "local": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [
+            "2027-01-19",
+            "2027-01-26",
+            "2027-02-02"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-03T00:00:00.001Z",
+          "deleted": false
+        }
+      ],
+      "push": {
+        "repeats": {
+          "schemaVersion": 1,
+          "repeats": [
+            {
+              "id": "r",
+              "title": "수업",
+              "date": "2027-01-05",
+              "endDate": "2027-01-05",
+              "startTime": "10:00",
+              "endTime": "11:00",
+              "allDay": false,
+              "freq": "weekly",
+              "every": 1,
+              "weekdays": [
+                2
+              ],
+              "until": null,
+              "skip": [
+                "2027-01-19",
+                "2027-01-26",
+                "2027-02-02"
+              ],
+              "note": "",
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-03T00:00:00.001Z",
+              "deleted": false
+            }
+          ]
+        }
+      },
+      "conflicts": [],
+      "heldIds": [],
+      "needMonths": [],
+      "blockedMonths": []
+    }
+  },
+  {
+    "name": "until_and_time",
+    "description": "한쪽은 끝을 정하고 한쪽은 시간을 바꾸면 둘 다 남는다",
+    "input": {
+      "now": "2026-03-20T00:00:00.000Z",
+      "base": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [
+            "2027-01-12",
+            "2027-01-19"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "local": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": "2027-02-01",
+          "skip": [
+            "2027-01-12",
+            "2027-01-19"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-02T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "remote": {
+        "repeats": {
+          "schemaVersion": 1,
+          "repeats": [
+            {
+              "id": "r",
+              "title": "수업",
+              "date": "2027-01-05",
+              "endDate": "2027-01-05",
+              "startTime": "13:00",
+              "endTime": "14:00",
+              "allDay": false,
+              "freq": "weekly",
+              "every": 1,
+              "weekdays": [
+                2
+              ],
+              "until": null,
+              "skip": [
+                "2027-01-12",
+                "2027-01-19"
+              ],
+              "note": "",
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-03T00:00:00.000Z",
+              "deleted": false
+            }
+          ]
+        }
+      }
+    },
+    "expected": {
+      "local": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "13:00",
+          "endTime": "14:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": "2027-02-01",
+          "skip": [
+            "2027-01-12",
+            "2027-01-19"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-03T00:00:00.001Z",
+          "deleted": false
+        }
+      ],
+      "push": {
+        "repeats": {
+          "schemaVersion": 1,
+          "repeats": [
+            {
+              "id": "r",
+              "title": "수업",
+              "date": "2027-01-05",
+              "endDate": "2027-01-05",
+              "startTime": "13:00",
+              "endTime": "14:00",
+              "allDay": false,
+              "freq": "weekly",
+              "every": 1,
+              "weekdays": [
+                2
+              ],
+              "until": "2027-02-01",
+              "skip": [
+                "2027-01-12",
+                "2027-01-19"
+              ],
+              "note": "",
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-03T00:00:00.001Z",
+              "deleted": false
+            }
+          ]
+        }
+      },
+      "conflicts": [],
+      "heldIds": [],
+      "needMonths": [],
+      "blockedMonths": []
+    }
+  },
+  {
+    "name": "rule_conflict",
+    "description": "날짜, 시간, 반복 규칙은 한 묶음이라 나중 것을 쓴다",
+    "input": {
+      "now": "2026-03-20T00:00:00.000Z",
+      "base": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [
+            "2027-01-12",
+            "2027-01-19"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "local": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2,
+            4
+          ],
+          "until": null,
+          "skip": [
+            "2027-01-12",
+            "2027-01-19"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-04T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "remote": {
+        "repeats": {
+          "schemaVersion": 1,
+          "repeats": [
+            {
+              "id": "r",
+              "title": "수업",
+              "date": "2027-01-05",
+              "endDate": "2027-01-05",
+              "startTime": "13:00",
+              "endTime": "14:00",
+              "allDay": false,
+              "freq": "weekly",
+              "every": 1,
+              "weekdays": [
+                2
+              ],
+              "until": null,
+              "skip": [
+                "2027-01-12",
+                "2027-01-19"
+              ],
+              "note": "",
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-03T00:00:00.000Z",
+              "deleted": false
+            }
+          ]
+        }
+      }
+    },
+    "expected": {
+      "local": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2,
+            4
+          ],
+          "until": null,
+          "skip": [
+            "2027-01-12",
+            "2027-01-19"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-04T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "push": {
+        "repeats": {
+          "schemaVersion": 1,
+          "repeats": [
+            {
+              "id": "r",
+              "title": "수업",
+              "date": "2027-01-05",
+              "endDate": "2027-01-05",
+              "startTime": "10:00",
+              "endTime": "11:00",
+              "allDay": false,
+              "freq": "weekly",
+              "every": 1,
+              "weekdays": [
+                2,
+                4
+              ],
+              "until": null,
+              "skip": [
+                "2027-01-12",
+                "2027-01-19"
+              ],
+              "note": "",
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-04T00:00:00.000Z",
+              "deleted": false
+            }
+          ]
+        }
+      },
+      "conflicts": [
+        {
+          "id": "r",
+          "field": "time",
+          "kept": "local"
+        }
+      ],
+      "heldIds": [],
+      "needMonths": [],
+      "blockedMonths": []
+    }
+  },
+  {
+    "name": "delete_wins_later",
+    "description": "나중에 지웠으면 삭제",
+    "input": {
+      "now": "2026-03-20T00:00:00.000Z",
+      "base": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [
+            "2027-01-12",
+            "2027-01-19"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "local": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [
+            "2027-01-12",
+            "2027-01-19"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-04T00:00:00.000Z",
+          "deleted": true
+        }
+      ],
+      "remote": {
+        "repeats": {
+          "schemaVersion": 1,
+          "repeats": [
+            {
+              "id": "r",
+              "title": "실습",
+              "date": "2027-01-05",
+              "endDate": "2027-01-05",
+              "startTime": "10:00",
+              "endTime": "11:00",
+              "allDay": false,
+              "freq": "weekly",
+              "every": 1,
+              "weekdays": [
+                2
+              ],
+              "until": null,
+              "skip": [
+                "2027-01-12",
+                "2027-01-19"
+              ],
+              "note": "",
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-03T00:00:00.000Z",
+              "deleted": false
+            }
+          ]
+        }
+      }
+    },
+    "expected": {
+      "local": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [
+            "2027-01-12",
+            "2027-01-19"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-04T00:00:00.000Z",
+          "deleted": true
+        }
+      ],
+      "push": {
+        "repeats": {
+          "schemaVersion": 1,
+          "repeats": [
+            {
+              "id": "r",
+              "title": "수업",
+              "date": "2027-01-05",
+              "endDate": "2027-01-05",
+              "startTime": "10:00",
+              "endTime": "11:00",
+              "allDay": false,
+              "freq": "weekly",
+              "every": 1,
+              "weekdays": [
+                2
+              ],
+              "until": null,
+              "skip": [
+                "2027-01-12",
+                "2027-01-19"
+              ],
+              "note": "",
+              "createdAt": "2026-03-01T00:00:00.000Z",
+              "updatedAt": "2026-03-04T00:00:00.000Z",
+              "deleted": true
+            }
+          ]
+        }
+      },
+      "conflicts": [
+        {
+          "id": "r",
+          "field": "deleted",
+          "kept": "local"
+        }
+      ],
+      "heldIds": [],
+      "needMonths": [],
+      "blockedMonths": []
+    }
+  }
+]

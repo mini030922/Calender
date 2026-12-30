@@ -21,7 +21,8 @@ public static class Lists
         new Border { Width = 4, Height = 32, CornerRadius = new(2), Background = Ui.Brush(Label.Of(e.Color).Dot(p)), HorizontalAlignment = HorizontalAlignment.Left }.At(1).In(g);
         var body = new StackPanel { VerticalAlignment = VerticalAlignment.Center }.At(2).In(g);
         Ui.Text(e.Name, 15, p.Ink, FontWeights.Medium).In(body);
-        if (e.Note.Length > 0) Ui.Text(e.Note.Split('\n')[0], 12.5, p.Sub).In(body);
+        var more = string.Join(", ", new[] { e.Repeat?.Label(e.Date), e.Note.Split('\n')[0] }.Where(x => !string.IsNullOrEmpty(x)));
+        if (more.Length > 0) Ui.Text(more, 12.5, p.Sub).In(body);
         return Row(g, $"{e.Name}, {first}", open);
     }
 

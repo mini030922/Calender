@@ -113,9 +113,7 @@ public sealed class Syncer(Store store, Func<DateTimeOffset>? clock = null)
         var snapshot = latest?.Commit == head ? latest : latest = await remote.Read(head).ConfigureAwait(false);
 
         var events = store.Snapshot(Kind.Events);
-        var todos = store.Snapshot(Kind.Todos);
         var eventBase = store.Base(Kind.Events);
-        var todoBase = store.Base(Kind.Todos);
         var baseMonths = eventBase.ToDictionary(r => r.Id, Kind.Events.FileOf);
         var edited = events.Values.Where(e => e.Dirty).SelectMany(e => new[] { Kind.Events.FileOf(e.Rec), baseMonths.GetValueOrDefault(e.Rec.Id) }).OfType<string>();
 
@@ -131,17 +129,23 @@ public sealed class Syncer(Store store, Func<DateTimeOffset>? clock = null)
             if (more.Count == 0) break;
             await Load(more).ConfigureAwait(false);
         }
-        var todoFile = new Dictionary<string, DataFile?> { ["todos"] = await Fetch(remote, snapshot, Kind.Todos, "todos").ConfigureAwait(false) };
-        var todoMerge = Merger.Merge(Kind.Todos, now, todoBase, todos.Values.Select(t => t.Rec), todoFile);
+        var parts = new List<(Kind Kind, Dictionary<string, (Rec Rec, bool Dirty)> Then, List<Rec> OldBase, MergeResult Merged)> { (Kind.Events, events, eventBase, eventMerge) };
+        // 리마인더와 반복 일정은 파일 하나에 모두 있다.
+        foreach (var kind in new[] { Kind.Todos, Kind.Repeats })
+        {
+            var (then, oldBase) = (store.Snapshot(kind), store.Base(kind));
+            var file = new Dictionary<string, DataFile?> { [kind.Array] = await Fetch(remote, snapshot, kind, kind.Array).ConfigureAwait(false) };
+            parts.Add((kind, then, oldBase, Merger.Merge(kind, now, oldBase, then.Values.Select(t => t.Rec), file)));
+        }
 
-        var upload = eventMerge.Push.Select(p => (p.Key, Kind.Events.Serialize(p.Value))).Concat(todoMerge.Push.Select(p => (p.Key, Kind.Todos.Serialize(p.Value)))).ToDictionary(p => Path(p.Key), p => p.Item2);
+        var upload = parts.SelectMany(p => p.Merged.Push.Select(f => (f.Key, Text: p.Kind.Serialize(f.Value)))).ToDictionary(p => Path(p.Key), p => p.Text);
         if (upload.Count > 0)
         {
             latest = await remote.Commit(snapshot, upload, "일정 동기화").ConfigureAwait(false);
             foreach (var (path, content) in upload) if (latest.Files.TryGetValue(path, out var sha)) store.PutFile(path, sha, content);
         }
-        var changed = store.Apply((Kind.Events, events, eventBase, eventMerge), (Kind.Todos, todos, todoBase, todoMerge));
-        return new(changed, [.. eventMerge.Blocked, .. todoMerge.Blocked]);
+        var changed = store.Apply([.. parts]);
+        return new(changed, [.. parts.SelectMany(p => p.Merged.Blocked)]);
     }
 
     private async Task<DataFile?> Fetch(IRemoteStore remote, Snapshot snapshot, Kind kind, string name)

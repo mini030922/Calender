@@ -1,0 +1,1010 @@
+[
+  {
+    "name": "one_delete",
+    "description": "이 일정만 삭제",
+    "repeat": {
+      "id": "r",
+      "title": "수업",
+      "date": "2027-01-05",
+      "endDate": "2027-01-05",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "day": "2027-01-12",
+    "edited": null,
+    "scope": "one",
+    "expected": {
+      "repeats": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [
+            "2027-01-12"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "events": []
+    }
+  },
+  {
+    "name": "one_edit",
+    "description": "이 일정만 옮기면 그날을 빼고 일반 일정을 만든다",
+    "repeat": {
+      "id": "r",
+      "title": "수업",
+      "date": "2027-01-05",
+      "endDate": "2027-01-05",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "day": "2027-01-12",
+    "edited": {
+      "id": "r@2027-01-12",
+      "title": "보강",
+      "date": "2027-01-13",
+      "endDate": "2027-01-13",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "scope": "one",
+    "expected": {
+      "repeats": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [
+            "2027-01-12"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "events": [
+        {
+          "id": "new",
+          "title": "보강",
+          "date": "2027-01-13",
+          "endDate": "2027-01-13",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "after_delete",
+    "description": "이후 모두 삭제",
+    "repeat": {
+      "id": "r",
+      "title": "수업",
+      "date": "2027-01-05",
+      "endDate": "2027-01-05",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "day": "2027-01-19",
+    "edited": null,
+    "scope": "after",
+    "expected": {
+      "repeats": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": "2027-01-18",
+          "skip": [],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "events": []
+    }
+  },
+  {
+    "name": "after_edit",
+    "description": "이후 모두 수정하면 둘로 나뉜다. 나중에 뺀 날짜는 따라간다",
+    "repeat": {
+      "id": "r",
+      "title": "수업",
+      "date": "2027-01-05",
+      "endDate": "2027-01-05",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [
+        "2027-01-12",
+        "2027-01-26"
+      ],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "day": "2027-01-19",
+    "edited": {
+      "id": "r@2027-01-19",
+      "title": "수업",
+      "date": "2027-01-19",
+      "endDate": "2027-01-19",
+      "startTime": "13:00",
+      "endTime": "14:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [
+        "2027-01-12",
+        "2027-01-26"
+      ],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "scope": "after",
+    "expected": {
+      "repeats": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": "2027-01-18",
+          "skip": [
+            "2027-01-12",
+            "2027-01-26"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        },
+        {
+          "id": "new",
+          "title": "수업",
+          "date": "2027-01-19",
+          "endDate": "2027-01-19",
+          "startTime": "13:00",
+          "endTime": "14:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [
+            "2027-01-26"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "events": []
+    }
+  },
+  {
+    "name": "after_first_is_all",
+    "description": "첫 회차의 이후 모두는 전체와 같다",
+    "repeat": {
+      "id": "r",
+      "title": "수업",
+      "date": "2027-01-05",
+      "endDate": "2027-01-05",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "day": "2027-01-05",
+    "edited": {
+      "id": "r@2027-01-05",
+      "title": "실습",
+      "date": "2027-01-05",
+      "endDate": "2027-01-05",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "scope": "after",
+    "expected": {
+      "repeats": [
+        {
+          "id": "r",
+          "title": "실습",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "events": []
+    }
+  },
+  {
+    "name": "after_stop",
+    "description": "이후로 반복을 없애면 그 회차는 일반 일정으로 남는다",
+    "repeat": {
+      "id": "r",
+      "title": "수업",
+      "date": "2027-01-05",
+      "endDate": "2027-01-05",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "day": "2027-01-19",
+    "edited": {
+      "id": "r@2027-01-19",
+      "title": "수업",
+      "date": "2027-01-19",
+      "endDate": "2027-01-19",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": null,
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "scope": "after",
+    "expected": {
+      "repeats": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": "2027-01-18",
+          "skip": [],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "events": [
+        {
+          "id": "new",
+          "title": "수업",
+          "date": "2027-01-19",
+          "endDate": "2027-01-19",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "all_delete",
+    "description": "모두 삭제",
+    "repeat": {
+      "id": "r",
+      "title": "수업",
+      "date": "2027-01-05",
+      "endDate": "2027-01-05",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "day": "2027-01-12",
+    "edited": null,
+    "scope": "all",
+    "expected": {
+      "repeats": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": true
+        }
+      ],
+      "events": []
+    }
+  },
+  {
+    "name": "all_move_day",
+    "description": "화요일을 수요일로 옮기면 시작과 뺀 날짜도 하루씩 옮긴다",
+    "repeat": {
+      "id": "r",
+      "title": "수업",
+      "date": "2027-01-05",
+      "endDate": "2027-01-05",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [
+        "2027-01-19"
+      ],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "day": "2027-01-12",
+    "edited": {
+      "id": "r@2027-01-12",
+      "title": "수업",
+      "date": "2027-01-13",
+      "endDate": "2027-01-13",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        3
+      ],
+      "until": null,
+      "skip": [
+        "2027-01-19"
+      ],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "scope": "all",
+    "expected": {
+      "repeats": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-06",
+          "endDate": "2027-01-06",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            3
+          ],
+          "until": null,
+          "skip": [
+            "2027-01-20"
+          ],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "events": []
+    }
+  },
+  {
+    "name": "all_add_weekday",
+    "description": "요일을 더해도 시작은 그대로",
+    "repeat": {
+      "id": "r",
+      "title": "수업",
+      "date": "2027-01-05",
+      "endDate": "2027-01-05",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "day": "2027-01-12",
+    "edited": {
+      "id": "r@2027-01-12",
+      "title": "수업",
+      "date": "2027-01-12",
+      "endDate": "2027-01-12",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        4,
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "scope": "all",
+    "expected": {
+      "repeats": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2,
+            4
+          ],
+          "until": null,
+          "skip": [],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "events": []
+    }
+  },
+  {
+    "name": "all_biweekly",
+    "description": "격주로 바꿔도 고친 회차가 남는다",
+    "repeat": {
+      "id": "r",
+      "title": "수업",
+      "date": "2027-01-05",
+      "endDate": "2027-01-05",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "day": "2027-01-12",
+    "edited": {
+      "id": "r@2027-01-12",
+      "title": "수업",
+      "date": "2027-01-12",
+      "endDate": "2027-01-12",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 2,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "scope": "all",
+    "expected": {
+      "repeats": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-12",
+          "endDate": "2027-01-12",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 2,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "events": []
+    }
+  },
+  {
+    "name": "all_month_same_day",
+    "description": "2월 28일 회차의 제목만 고치면 31일 규칙은 그대로",
+    "repeat": {
+      "id": "r",
+      "title": "수업",
+      "date": "2027-01-31",
+      "endDate": "2027-01-31",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "monthly",
+      "every": 1,
+      "weekdays": [],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "day": "2027-02-28",
+    "edited": {
+      "id": "r@2027-02-28",
+      "title": "월세",
+      "date": "2027-02-28",
+      "endDate": "2027-02-28",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "monthly",
+      "every": 1,
+      "weekdays": [],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "scope": "all",
+    "expected": {
+      "repeats": [
+        {
+          "id": "r",
+          "title": "월세",
+          "date": "2027-01-31",
+          "endDate": "2027-01-31",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "monthly",
+          "every": 1,
+          "weekdays": [],
+          "until": null,
+          "skip": [],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "events": []
+    }
+  },
+  {
+    "name": "all_month_move",
+    "description": "25일로 옮기면 처음부터 25일",
+    "repeat": {
+      "id": "r",
+      "title": "수업",
+      "date": "2027-01-31",
+      "endDate": "2027-01-31",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "monthly",
+      "every": 1,
+      "weekdays": [],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "day": "2027-02-28",
+    "edited": {
+      "id": "r@2027-02-28",
+      "title": "수업",
+      "date": "2027-02-25",
+      "endDate": "2027-02-25",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "monthly",
+      "every": 1,
+      "weekdays": [],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "scope": "all",
+    "expected": {
+      "repeats": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-25",
+          "endDate": "2027-01-25",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "monthly",
+          "every": 1,
+          "weekdays": [],
+          "until": null,
+          "skip": [],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "events": []
+    }
+  },
+  {
+    "name": "all_weekly_to_monthly",
+    "description": "매월로 바꾸면 고친 회차의 날짜를 따른다",
+    "repeat": {
+      "id": "r",
+      "title": "수업",
+      "date": "2027-01-05",
+      "endDate": "2027-01-05",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "day": "2027-03-02",
+    "edited": {
+      "id": "r@2027-03-02",
+      "title": "수업",
+      "date": "2027-03-02",
+      "endDate": "2027-03-02",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "monthly",
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "scope": "all",
+    "expected": {
+      "repeats": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-02-02",
+          "endDate": "2027-02-02",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "monthly",
+          "every": 1,
+          "weekdays": [],
+          "until": null,
+          "skip": [],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "events": []
+    }
+  },
+  {
+    "name": "all_stop",
+    "description": "반복을 없애면 고친 회차만 남는다",
+    "repeat": {
+      "id": "r",
+      "title": "수업",
+      "date": "2027-01-05",
+      "endDate": "2027-01-05",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": "weekly",
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "day": "2027-01-12",
+    "edited": {
+      "id": "r@2027-01-12",
+      "title": "수업",
+      "date": "2027-01-12",
+      "endDate": "2027-01-12",
+      "startTime": "10:00",
+      "endTime": "11:00",
+      "allDay": false,
+      "freq": null,
+      "every": 1,
+      "weekdays": [
+        2
+      ],
+      "until": null,
+      "skip": [],
+      "note": "",
+      "createdAt": "2026-03-01T00:00:00.000Z",
+      "updatedAt": "2026-03-01T00:00:00.000Z",
+      "deleted": false
+    },
+    "scope": "all",
+    "expected": {
+      "repeats": [
+        {
+          "id": "r",
+          "title": "수업",
+          "date": "2027-01-05",
+          "endDate": "2027-01-05",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "freq": "weekly",
+          "every": 1,
+          "weekdays": [
+            2
+          ],
+          "until": null,
+          "skip": [],
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": true
+        }
+      ],
+      "events": [
+        {
+          "id": "new",
+          "title": "수업",
+          "date": "2027-01-12",
+          "endDate": "2027-01-12",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "allDay": false,
+          "note": "",
+          "createdAt": "2026-03-01T00:00:00.000Z",
+          "updatedAt": "2026-03-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ]
+    }
+  }
+]

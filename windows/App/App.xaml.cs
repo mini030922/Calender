@@ -110,7 +110,7 @@ public partial class App : Application
         var day = DateOnly.FromDateTime(DateTime.Now);
         if (day != today) { main?.DayChanged(today, day); today = day; Refresh(); }
         var now = DateTimeOffset.UtcNow;
-        foreach (var e in Rules.DueReminders(store.Events(), checkedAt, now, TimeZoneInfo.Local)) Notify(e, day);
+        foreach (var e in Rules.DueReminders(store.Events(day.AddDays(-2), day.AddDays(10)), checkedAt, now, TimeZoneInfo.Local)) Notify(e, day);
         checkedAt = now;
         if (DateTime.Now - updateChecked > TimeSpan.FromDays(1)) _ = CheckUpdate();
     }

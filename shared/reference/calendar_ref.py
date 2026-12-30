@@ -1,5 +1,6 @@
 """병합·표시 규칙의 참조 구현. 앱에 들어가는 코드가 아니라 schema.md의 규칙을 실행해 보는 기준이다."""
 import json
+from calendar import monthrange
 from datetime import date, datetime, timedelta
 
 SCHEMA_VERSION = 1
@@ -9,7 +10,8 @@ PURGE_DAYS = 90
 class Kind:
     """일정과 리마인더는 묶음과 파일 나누는 방법만 다르고 병합 규칙은 같다."""
 
-    def __init__(self, array, groups, key_order, file_of, sort_key):
+    def __init__(self, array, groups, key_order, file_of, sort_key, sets=()):
+        self.sets = sets
         self.array, self.groups, self.key_order = array, groups, key_order
         self.file_of, self.sort_key = file_of, sort_key
         self.special = {f for _, g in groups for f in g} | {"id", "createdAt", "updatedAt", "deleted", "movedTo"}
@@ -26,6 +28,12 @@ TODOS = Kind(
     ("id", "title", "date", "dueDate", "done", "doneAt", "createdAt", "updatedAt", "deleted"),
     lambda e: "todos", lambda e: (e["createdAt"], e["id"]))
 
+# 반복 일정은 시작한 달과 상관없이 항상 필요하므로 파일 하나("repeats")에 둔다.
+REPEATS = Kind(
+    "repeats", [("time", ("date", "endDate", "startTime", "endTime", "allDay", "freq", "every", "weekdays"))],
+    ("id", "title", "date", "endDate", "startTime", "endTime", "allDay", "freq", "every", "weekdays", "until", "skip", "note", "createdAt", "updatedAt", "deleted"),
+    lambda e: "repeats", lambda e: (e["createdAt"], e["id"]), sets=("skip",))
+
 
 def ts(value):
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -37,7 +45,7 @@ def fmt(t):
 
 def normalize(ev, kind=EVENTS):
     ev = dict(ev)
-    if kind is EVENTS:
+    if kind is not TODOS:
         ev.setdefault("endDate", ev["date"])
     ev["updatedAt"] = fmt(ts(ev["updatedAt"]))
     ev["createdAt"] = fmt(ts(ev["createdAt"]))
@@ -79,7 +87,11 @@ def merge_fields(b, l, r, kind):
     for name, fields in groups:
         pick = lambda e: {f: e[f] for f in fields if f in e}
         vb, vl, vr = pick(b), pick(l), pick(r)
-        if vl == vr or vl == vb:
+        if name in kind.sets:
+            # 목록은 넣고 뺀 것을 양쪽 모두 반영한다. 충돌이 없다.
+            sb, sl, sr = (set(e.get(name) or []) for e in (b, l, r))
+            chosen = {name: sorted((sb | sl | sr) - (sb - sl) - (sb - sr))}
+        elif vl == vr or vl == vb:
             chosen = vr
         elif vr == vb:
             chosen = vl
@@ -227,3 +239,109 @@ def add_months(m, n):
 
 def sync_months(centers):
     return sorted({add_months(c, n) for c in centers for n in range(-6, 7)})
+
+
+# ---- 반복 일정 (schema.md 2.2, 4.1)
+
+RULE = ("freq", "every", "weekdays", "until", "skip")
+day_of = date.fromisoformat
+
+
+def sunday(d):
+    return d - timedelta(days=(d.weekday() + 1) % 7)
+
+
+def months(d):
+    return d.year * 12 + d.month - 1
+
+
+def plus_months(d, n):
+    y, m = divmod(months(d) + n, 12)
+    return date(y, m + 1, min(d.day, monthrange(y, m + 1)[1]))
+
+
+def starts_on(r, day):
+    """day에 새로 시작하는 회차가 있는지."""
+    first, every = day_of(r["date"]), max(1, r["every"])
+    if day < first or r["until"] and day > day_of(r["until"]) or day.isoformat() in r["skip"]:
+        return False
+    if r["freq"] == "daily":
+        return (day - first).days % every == 0
+    if r["freq"] == "weekly":
+        days = r["weekdays"] or [(first.weekday() + 1) % 7]
+        return (day.weekday() + 1) % 7 in days and (sunday(day) - sunday(first)).days // 7 % every == 0
+    n = months(day) - months(first)
+    step = {"monthly": every, "yearly": every * 12}.get(r["freq"])
+    return step is not None and n % step == 0 and day == plus_months(first, n)
+
+
+def occurrences(r, start, end):
+    """start부터 end까지 하루라도 보이는 회차. id는 "반복 id@시작 날짜"다."""
+    if r["deleted"]:
+        return []
+    start, end = day_of(start), day_of(end)
+    length = day_of(r["endDate"]) - day_of(r["date"])
+    out, day = [], max(start - length, day_of(r["date"]))
+    while day <= end:
+        if starts_on(r, day):
+            e = {k: v for k, v in r.items() if k not in RULE}
+            e.update(id=f"{r['id']}@{day}", date=day.isoformat(), endDate=(day + length).isoformat())
+            if any(visible_on(e, (day + timedelta(days=n)).isoformat()) and start <= day + timedelta(days=n) <= end for n in range(length.days + 1)):
+                out.append(e)
+        day += timedelta(days=1)
+    return out
+
+
+def snap(r):
+    """매주 반복의 시작 날짜를 고른 요일로 맞춘다."""
+    r = {**r, "weekdays": sorted(set(r["weekdays"])) if r["freq"] == "weekly" else []}
+    if r["freq"] != "weekly" or not r["weekdays"]:
+        return r
+    first = day_of(r["date"])
+    n = next(n for n in range(7) if ((first + timedelta(days=n)).weekday() + 1) % 7 in r["weekdays"])
+    move = lambda d: (day_of(d) + timedelta(days=n)).isoformat()
+    return {**r, "date": move(r["date"]), "endDate": move(r["endDate"])}
+
+
+def edit_repeat(r, day, edited, scope, new_id):
+    """day 회차를 고치거나(edited) 지울 때(None) 저장할 기록. edited의 freq가 null이면 반복을 없앤다는 뜻이다."""
+    this = day_of(day)
+    single = lambda: {**{k: v for k, v in edited.items() if k not in RULE}, "id": new_id}
+    earlier = (this - timedelta(days=1)).isoformat()
+    before = any(o["date"] < day for o in occurrences(r, r["date"], earlier)) if r["date"] < day else False
+    if scope == "after" and not before:
+        scope = "all"
+    if scope == "one":
+        return {"repeats": [{**r, "skip": sorted({*r["skip"], day})}], "events": [single()] if edited else []}
+    delta = day_of(edited["date"]) - this if edited else timedelta()
+    shift = lambda days: sorted((day_of(d) + delta).isoformat() for d in days)
+    if scope == "after":
+        old = {**r, "until": earlier}
+        if not edited:
+            return {"repeats": [old], "events": []}
+        if not edited["freq"]:
+            return {"repeats": [old], "events": [single()]}
+        return {"repeats": [old, snap({**edited, "id": new_id, "skip": shift(d for d in r["skip"] if d > day)})], "events": []}
+    if not edited:
+        return {"repeats": [{**r, "deleted": True}], "events": []}
+    if not edited["freq"]:
+        return {"repeats": [{**r, "deleted": True}], "events": [single()]}
+    first, to, unit = day_of(r["date"]), day_of(edited["date"]), {"monthly": 1, "yearly": 12}.get(edited["freq"])
+    start = first + delta
+    if unit and edited["freq"] == r["freq"]:
+        start = first if not delta else plus_months(to, months(first) - months(this))
+    elif unit:
+        n = max(0, (months(to) - months(first)) // unit * unit)
+        start = plus_months(to, -n)
+        if start < first and n > 0:
+            start = plus_months(to, unit - n)
+    length = day_of(edited["endDate"]) - to
+    made = lambda s: snap({**edited, "id": r["id"], "date": s.isoformat(), "endDate": (s + length).isoformat(), "skip": shift(r["skip"])})
+    # 간격을 바꿔도 지금 고친 회차가 남도록 시작 주나 시작 날짜를 맞춘다.
+    if not unit:
+        step = timedelta(days=7 if edited["freq"] == "weekly" else 1)
+        for n in range(edited["every"]):
+            if starts_on(made(start + step * n), to):
+                start += step * n
+                break
+    return {"repeats": [made(start)], "events": []}

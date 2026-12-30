@@ -92,13 +92,13 @@ public sealed partial class MainWindow : Window
     public void Refresh()
     {
         var p = Palette.For(root.ActualTheme);
-        var (events, todos) = (store.Events(), store.Todos());
+        var (events, todos) = (store.Events(shown.AddDays(-7), shown.AddDays(45)), store.Todos());
         root.Background = Ui.Brush(p.Bg);
         header.Children.Clear();
         Header(p).In(header);
         month.Show(shown.Year, shown.Month, events, todos, today, selected, p);
         side.Children.Clear();
-        Side(events, todos, p).In(side);
+        Side(store.Events(selected, selected), todos, p).In(side);
     }
 
     private Grid Header(Palette p)

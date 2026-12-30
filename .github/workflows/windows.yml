@@ -45,7 +45,7 @@ jobs:
           Get-ChildItem out/Calender -Recurse -File | Sort-Object Length -Descending | Select-Object -First 14 | ForEach-Object { "SMOKE 큰 파일 $($_.Name) $([math]::Round($_.Length/1MB,1))" }
           Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='.NET Runtime','Application Error'} -MaxEvents 3 -ErrorAction SilentlyContinue | ForEach-Object { "SMOKE $($_.Message)" }
           $n = (Get-ChildItem shots/*.png).Count; "SMOKE 이미지 $n 개"
-          if ($p.ExitCode -ne 0 -or $n -ne 19) { exit 1 }
+          if ($p.ExitCode -ne 0 -or $n -ne 23) { exit 1 }
       - name: 평소처럼 실행하기 (트레이, 위젯, 알림)
         shell: pwsh
         run: |
@@ -103,6 +103,16 @@ jobs:
           $run = @(Get-Process Calender -ErrorAction SilentlyContinue | Where-Object Path -like "$app*").Count
           "LIVE 업데이트 뒤 버전 $now, 다시 실행된 앱 $run 개, 설정 유지 $(Test-Path $env:LOCALAPPDATA\Calender\settings.json)"
           if (Test-Path $env:LOCALAPPDATA\Calender\error.log) { Get-Content $env:LOCALAPPDATA\Calender\error.log | ForEach-Object { "LIVE 기록 $_" } }
+          # 시작 프로그램으로 켜졌을 때와 같은 방식으로 실행한다.
+          Get-Process Calender -ErrorAction SilentlyContinue | Where-Object Path -like "$app*" | Stop-Process; Start-Sleep 2
+          $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+          Set-ItemProperty $key Calender '"C:\old\Calender.exe" --background'
+          Start-Process "$app\Calender.exe" -ArgumentList "--background"; Start-Sleep 10
+          $line = (Get-ItemProperty $key).Calender
+          $bg = Get-Process Calender | Where-Object Path -like "$app*"
+          "LIVE 시작 프로그램 등록: $line, 백그라운드 실행 중: $(@($bg).Count -eq 1), 보이는 큰 창 제목: '$($bg.MainWindowTitle)'"
+          if ($line -ne "`"$app\Calender.exe`" --background" -or @($bg).Count -ne 1) { exit 1 }
+          $run = @($bg).Count
           if ($now -ne $v -or $run -ne 1) { Get-Content $env:LOCALAPPDATA\CalenderApp\velopack.log -Tail 40 -ErrorAction SilentlyContinue | ForEach-Object { "LIVE $_" }; exit 1 }
           Get-Process Calender | Where-Object Path -like "$app*" | Stop-Process
       - uses: actions/upload-artifact@v4

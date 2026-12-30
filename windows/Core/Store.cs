@@ -27,7 +27,7 @@ public sealed class Store : IDisposable
         db.Open();
         Run("PRAGMA journal_mode=WAL");
         Migrate();
-        foreach (var kind in new[] { Kind.Events, Kind.Todos })
+        foreach (var kind in Kind.All)
         {
             var rows = new Dictionary<string, (Rec, bool)>();
             using var c = Command("SELECT id, json, dirty FROM records WHERE kind = $a", kind.Array);
@@ -64,10 +64,43 @@ public sealed class Store : IDisposable
     private void Run(string sql, params object[] args) { using var c = Command(sql, args); c.ExecuteNonQuery(); }
 
     public List<CalEvent> Events() { lock (gate) return cache[Kind.Events].Values.Where(r => !r.Rec.Deleted).Select(r => CalEvent.From(r.Rec)).ToList(); }
+    /// <summary>from부터 to까지 보이는 일정. 반복 일정은 회차로 풀어서 준다.</summary>
+    public List<CalEvent> Events(DateOnly from, DateOnly to)
+    {
+        List<CalEvent> series;
+        lock (gate) series = cache[Kind.Repeats].Values.Where(r => !r.Rec.Deleted).Select(r => CalEvent.From(r.Rec)).ToList();
+        return [.. Events().Where(e => e.Date <= to && e.LastDay >= from), .. series.SelectMany(s => s.Occurrences(from, to))];
+    }
+    public CalEvent? Series(string id) { lock (gate) return cache[Kind.Repeats].TryGetValue(id, out var r) && !r.Rec.Deleted ? CalEvent.From(r.Rec) : null; }
+
+    /// <summary>화면에서 고치거나(edited) 지운(null) 일정을 저장한다. scope는 반복 일정의 회차일 때만 쓴다.</summary>
+    public void Edit(CalEvent original, CalEvent? edited, Scope scope = Scope.One)
+    {
+        var fresh = Guid.NewGuid().ToString();
+        List<CalEvent> list;
+        if (original.SeriesId is { } id)
+        {
+            if (Series(id) is not { } series) { if (edited is null) return; list = [edited with { Id = fresh, SeriesId = null, Repeat = null }]; }
+            else list = Recurrence.Edit(series, original.Date, edited, scope, fresh);
+        }
+        else if (edited is null) list = [original with { Deleted = true }];
+        else if (edited.Repeat is null) list = [edited];
+        else
+        {
+            bool saved;
+            lock (gate) saved = cache[Kind.Events].ContainsKey(original.Id);
+            // 일반 일정을 반복으로 바꾸면 파일이 달라지므로 지우고 새로 만든다.
+            list = saved ? [original with { Deleted = true }, Recurrence.Snap(edited with { Id = fresh })] : [Recurrence.Snap(edited)];
+        }
+        lock (gate) foreach (var e in list) Write(KindOf(e), e.Id, e.ToRec);
+        Edited?.Invoke();
+        Changed?.Invoke();
+    }
+    private static Kind KindOf(CalEvent e) => e.Repeat is null ? Kind.Events : Kind.Repeats;
     public List<Todo> Todos() { lock (gate) return cache[Kind.Todos].Values.Where(r => !r.Rec.Deleted).Select(r => Todo.From(r.Rec)).ToList(); }
     public int Pending { get { lock (gate) return cache.Values.Sum(k => k.Values.Count(r => r.Dirty)); } }
 
-    public void Save(CalEvent e) => Save(Kind.Events, e.Id, e.ToRec);
+    public void Save(CalEvent e) => Save(KindOf(e), e.Id, e.ToRec);
     public void Save(Todo t) => Save(Kind.Todos, t.Id, t.ToRec);
     public void Toggle(string id)
     {
@@ -78,13 +111,15 @@ public sealed class Store : IDisposable
 
     private void Save(Kind kind, string id, Func<Rec?, string, Rec> build)
     {
-        lock (gate)
-        {
-            var old = cache[kind].TryGetValue(id, out var r) ? r.Rec : null;
-            Put(kind, build(old, Stamp.Next(old?.Updated, now())), true);
-        }
+        lock (gate) Write(kind, id, build);
         Edited?.Invoke();
         Changed?.Invoke();
+    }
+
+    private void Write(Kind kind, string id, Func<Rec?, string, Rec> build)
+    {
+        var old = cache[kind].TryGetValue(id, out var r) ? r.Rec : null;
+        Put(kind, build(old, Stamp.Next(old?.Updated, now())), true);
     }
 
     private void Put(Kind kind, Rec rec, bool dirty)

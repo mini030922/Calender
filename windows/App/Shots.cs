@@ -90,6 +90,7 @@ internal static class Shots
             foreach (var (what, open) in new (string, Action)[]
             {
                 ("todo", () => main.Edit(new Todo(Guid.NewGuid().ToString(), ""), true)),
+                ("repeat", () => main.Edit((data.Events(Today, Today).FirstOrDefault(e => e.SeriesId is not null) ?? Editors.NewEvent(Today)) with { Repeat = Repeat.Of("weekly", 1, 2, 4) }, data.Events().Count == 0)),
                 ("settings", main.OpenSettings),
                 ("event", () => main.Edit(Editors.NewEvent(Today), true)),
             })
@@ -143,6 +144,8 @@ internal static class Shots
         T("저녁 약속", D(12, 12), 18, 30, color: "pink"); T("헬스장", D(12, 15), 7); A("엄마 생신", D(12, 18), color: "yellow"); T("영화", D(12, 19), 15, color: "pink"); A("크리스마스", D(12, 25));
         T("병원 예약", Today, 11, 0, 30, null, "신분증 챙기기"); T("포트폴리오 정리", Today, 14, 0, 120, "purple"); T("저녁 약속", Today, 18, 30, 90, "pink", "서면역 2번 출구");
         A("부산 여행", D(12, 30), D(1, 2), "pink"); T("면접 준비", D(1, 2), 10, 0, 120, "red");
+        CalEvent Weekly(string title, DateOnly day, int h, string color, params int[] days) => new($"e{n++:00}", title, day, day, new(h, 0), new(h + 2, 0), false, "", color) { Repeat = Repeat.Of("weekly", 1, days) };
+        s.Save(Weekly("알고리즘 수업", D(12, 1), 9, "blue", 2, 4)); s.Save(Weekly("스크래치 알바", D(12, 5), 13, "orange", 6));
         s.Save(new Todo("1", "과제 제출", Today)); s.Save(new Todo("2", "약 먹기", Today, Done: true)); s.Save(new Todo("3", "장보기: 우유, 계란")); s.Save(new Todo("4", "포트폴리오 마감", DueDate: D(1, 5)));
         s.Save(new Todo("7", "도서관 책 반납하기", DueDate: Today)); s.Save(new Todo("5", "도서관 책 반납", D(12, 28))); s.Save(new Todo("6", "여행 짐 싸기", D(12, 30)));
     }

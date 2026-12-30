@@ -40,6 +40,30 @@ public class Vectors
 
     [Fact] public void Events() => Run(Kind.Events, "merge.json");
     [Fact] public void Todos() => Run(Kind.Todos, "merge-todos.json");
+    [Fact] public void Repeats() => Run(Kind.Repeats, "merge-repeats.json");
+    [Fact] public void Occurrences()
+    {
+        foreach (var c in Load("repeat.json").EnumerateArray())
+        {
+            var range = Strings(c.GetProperty("range"));
+            var got = CalEvent.From(Rec.From(c.GetProperty("repeat"))).Occurrences(Text.Day(range[0]), Text.Day(range[1])).Select(e => $"{e.Id} {Text.Iso(e.Date)} {Text.Iso(e.EndDate)}");
+            Assert.Equal(c.GetProperty("expected").EnumerateArray().Select(x => string.Join(" ", Strings(x))), got);
+        }
+    }
+    [Fact] public void RepeatEdits()
+    {
+        string Show(CalEvent e) => $"{e.Id} {e.Title} {Text.Iso(e.Date)} {Text.Iso(e.EndDate)} {e.Start} {e.End} {e.AllDay} {e.Deleted} " +
+            (e.Repeat is { } r ? $"{r.Freq} {r.Every} [{string.Join(",", r.Weekdays)}] {r.Until} [{string.Join(",", r.Skip)}]" : "");
+        foreach (var c in Load("repeat-edit.json").EnumerateArray())
+        {
+            CalEvent One(JsonElement e) => CalEvent.From(Rec.From(e));
+            var edited = c.GetProperty("edited") is { ValueKind: JsonValueKind.Object } e ? One(e) : null;
+            var expected = c.GetProperty("expected");
+            var got = Recurrence.Edit(One(c.GetProperty("repeat")), Text.Day(c.GetProperty("day").GetString()!), edited, Enum.Parse<Scope>(c.GetProperty("scope").GetString()!, true), "new");
+            Assert.Equal([c.GetProperty("name").GetString(), .. expected.GetProperty("repeats").EnumerateArray().Concat(expected.GetProperty("events").EnumerateArray()).Select(x => Show(One(x)))],
+                [c.GetProperty("name").GetString(), .. got.Select(Show)]);
+        }
+    }
     [Fact] public void Months() { foreach (var c in Load("sync-months.json").EnumerateArray()) Assert.Equal(Strings(c.GetProperty("expected")), Merger.SyncMonths(Strings(c.GetProperty("centers")))); }
     [Fact] public void Serialize()
     {
@@ -115,6 +139,28 @@ public class SyncTests
         Assert.Equal(2, a.Store.Events().Count); // 범위 밖의 변경은 그 달을 열 때 받는다
         await a.Sync("2028-05");
         Assert.Single(a.Store.Events());
+    }
+
+    /// <summary>오래전에 시작한 반복도 새 기기에 오고, 두 기기에서 뺀 날짜가 모두 남는다.</summary>
+    [Fact] public async Task RepeatsShare()
+    {
+        var (a, b) = (New(), New());
+        DateOnly From = new(2026, 12, 27), To = new(2027, 1, 30);
+        List<DateOnly> Days(Device d) => d.Store.Events(From, To).Select(e => e.Date).Order().ToList();
+        var single = Ev("old", "수업") with { Date = new(2025, 3, 5), EndDate = new(2025, 3, 5) };
+        a.Store.Edit(single, single);
+        a.Store.Edit(single, single with { Repeat = Repeat.Of("weekly", 1, 3) }); // 수요일
+        Assert.Empty(a.Store.Events());
+        await a.Sync(); await b.Sync();
+        Assert.Equal([new(2026, 12, 30), new(2027, 1, 6), new(2027, 1, 13), new(2027, 1, 20), new(2027, 1, 27)], Days(b));
+        CalEvent At(Device d, int m, int day) => d.Store.Events(From, To).Single(e => e.Date == new DateOnly(2027, m, day));
+        a.Store.Edit(At(a, 1, 6), null); b.Store.Edit(At(b, 1, 13), At(b, 1, 13) with { Date = new(2027, 1, 14), EndDate = new(2027, 1, 14) });
+        await a.Sync(); await b.Sync(); await a.Sync();
+        Assert.Equal([new(2026, 12, 30), new(2027, 1, 14), new(2027, 1, 20), new(2027, 1, 27)], Days(a)); Assert.Equal(Days(a), Days(b));
+        a.Store.Edit(At(a, 1, 20), null, Scope.After); await a.Sync(); await b.Sync();
+        Assert.Equal([new(2026, 12, 30), new(2027, 1, 14)], Days(b));
+        Assert.Equal(0, a.Store.Pending + b.Store.Pending);
+        var commits = remote.Commits; await a.Sync(); await b.Sync(); Assert.Equal(commits, remote.Commits);
     }
 
     [Fact] public async Task RaceAndEditDuringSync()

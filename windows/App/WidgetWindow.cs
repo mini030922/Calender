@@ -103,7 +103,7 @@ public sealed partial class WidgetWindow : Window
     {
         var p = Palette.For(root.ActualTheme);
         var today = fakeToday ?? DateOnly.FromDateTime(DateTime.Now);
-        var (events, todos) = (store.Events(), store.Todos());
+        var (events, todos) = (store.Events(new DateOnly(today.Year, today.Month, 1).AddDays(-7), new DateOnly(today.Year, today.Month, 1).AddDays(45)), store.Todos());
         if (app is null) root.Background = Ui.Brush(p.Bg);
         root.Children.Clear(); root.RowDefinitions.Clear();
         root.Padding = new(12, 8, 12, 0);

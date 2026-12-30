@@ -24,7 +24,7 @@ public static class Stamp
     }
 }
 
-/// <summary>일정과 리마인더는 묶음과 파일 나누는 방법만 다르다.</summary>
+/// <summary>일정, 리마인더, 반복 일정은 묶음과 파일 나누는 방법만 다르다.</summary>
 public sealed class Kind
 {
     public static readonly Kind Events = new("events", [("time", ["date", "endDate", "startTime", "endTime", "allDay"])],
@@ -32,6 +32,12 @@ public sealed class Kind
     public static readonly Kind Todos = new("todos", [("when", ["date", "dueDate"]), ("done", ["done", "doneAt"])],
         ["id", "title", "date", "dueDate", "done", "doneAt", "createdAt", "updatedAt", "deleted"]);
 
+    public static readonly Kind Repeats = new("repeats", [("time", ["date", "endDate", "startTime", "endTime", "allDay", "freq", "every", "weekdays"])],
+        ["id", "title", "date", "endDate", "startTime", "endTime", "allDay", "freq", "every", "weekdays", "until", "skip", "note", "createdAt", "updatedAt", "deleted"]) { Sets = ["skip"] };
+    public static readonly Kind[] All = [Events, Todos, Repeats];
+
+    /// <summary>양쪽에서 넣고 뺀 것을 모두 반영하는 목록 필드.</summary>
+    public string[] Sets { get; private init; } = [];
     public string Array { get; }
     public (string Name, string[] Keys)[] Groups { get; }
     public string[] KeyOrder { get; }
@@ -43,7 +49,7 @@ public sealed class Kind
         Special = [.. groups.SelectMany(g => g.Item2), "id", "createdAt", "updatedAt", "deleted", "movedTo"];
     }
 
-    public string FileOf(Rec r) => this == Events ? r.Str("date")![..7] : "todos";
+    public string FileOf(Rec r) => this == Events ? r.Str("date")![..7] : Array;
 
     public IEnumerable<Rec> Sort(IEnumerable<Rec> list) => this == Events
         ? list.OrderBy(r => r.Str("date"), StringComparer.Ordinal).ThenBy(r => r.Str("startTime") ?? "", StringComparer.Ordinal).ThenBy(r => r.Id, StringComparer.Ordinal)
@@ -51,7 +57,7 @@ public sealed class Kind
 
     public Rec Normalize(Rec r)
     {
-        if (this == Events && !r.Has("endDate")) r = r.With("endDate", r.Str("date"));
+        if (this != Todos && !r.Has("endDate")) r = r.With("endDate", r.Str("date"));
         foreach (var k in new[] { "createdAt", "updatedAt" }) r = r.With(k, Stamp.Format(Stamp.Parse(r.Str(k)!)));
         return r;
     }
@@ -103,7 +109,8 @@ public sealed record DataFile(Dictionary<string, JsonElement> Head, List<Rec> Re
             foreach (var r in file.Records.Select(kind.Normalize))
             {
                 if (r.Str("id") is null) return Unreadable;
-                if (kind != Kind.Events) continue;
+                if (kind == Kind.Todos) continue;
+                if (kind == Kind.Repeats) { _ = CalEvent.From(r).Repeat ?? throw new FormatException("freq"); }
                 DateOnly.ParseExact(r.Str("date")!, "yyyy-MM-dd"); DateOnly.ParseExact(r.Str("endDate")!, "yyyy-MM-dd");
             }
             return file;
@@ -151,6 +158,13 @@ public static class Merger
         {
             Rec Pick(Rec e) => new(e.Fields.Where(f => keys.Contains(f.Key)));
             Rec vb = Pick(b), vl = Pick(l), vr = Pick(r), chosen;
+            if (kind.Sets.Contains(name))
+            {
+                HashSet<string> Items(Rec e) => e.Get(name) is { ValueKind: JsonValueKind.Array } a ? [.. a.EnumerateArray().Select(v => v.GetString()!)] : [];
+                HashSet<string> sb = Items(b), sl = Items(l), sr = Items(r);
+                o[name] = JsonSerializer.SerializeToElement(sb.Union(sl).Union(sr).Where(x => !sb.Contains(x) || sl.Contains(x) && sr.Contains(x)).Order(StringComparer.Ordinal));
+                continue;
+            }
             if (vl.Equals(vr) || vl.Equals(vb)) chosen = vr;
             else if (vr.Equals(vb)) chosen = vl;
             else

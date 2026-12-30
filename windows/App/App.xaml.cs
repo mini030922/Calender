@@ -49,9 +49,6 @@ public partial class App : Application
     {
         (this.background, this.updateNow, this.shots, this.show) = (background, updateNow, shots, show);
         InitializeComponent();
-        // 체크 상자와 기본 버튼도 이번 달의 색을 쓴다.
-        foreach (var (theme, dark, keys) in new[] { ("Light", false, new[] { "SystemAccentColor", "SystemAccentColorDark1" }), ("Dark", true, new[] { "SystemAccentColor", "SystemAccentColorLight2" }) })
-            if (Resources.ThemeDictionaries[theme] is ResourceDictionary d) foreach (var key in keys) d[key] = MonthColor.Accent(DateTime.Now.Month, dark);
         // 창을 모두 닫아도 트레이에 남는다. 끝내기는 트레이 메뉴에서만 한다.
         DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown;
         UnhandledException += (_, e) => Log(e.Exception);
@@ -67,6 +64,7 @@ public partial class App : Application
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
         queue = DispatcherQueue.GetForCurrentThread();
+        Accent();
         if (shots is not null) { Environment.ExitCode = await Shots.Take(shots) ? 0 : 1; Exit(); return; }
 
         Settings = Settings.Load();
@@ -88,6 +86,14 @@ public partial class App : Application
         Sync.Start();
         if (Settings.StartWithWindows) Settings.StartWithWindows = true; // 앱을 옮겼거나 새로 설치했으면 경로를 맞춘다
         if (updateNow) { await Updater.Check(); await Updater.Install(Quit); }
+    }
+
+    /// <summary>체크 상자와 기본 버튼도 이번 달의 색을 쓴다. 생성자에서는 자원을 건드리면 앱이 꺼진다.</summary>
+    private void Accent()
+    {
+        var month = DateTime.Now.Month;
+        foreach (var (theme, dark, keys) in new[] { ("Light", false, new[] { "SystemAccentColor", "SystemAccentColorDark1" }), ("Dark", true, new[] { "SystemAccentColor", "SystemAccentColorLight2" }) })
+            if (Resources.ThemeDictionaries[theme] is ResourceDictionary d) foreach (var key in keys) d[key] = MonthColor.Accent(month, dark);
     }
 
     public void InstallUpdate() => _ = Updater.Install(Quit);

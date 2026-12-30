@@ -92,8 +92,17 @@ public partial class App : Application
     private void Accent()
     {
         var month = DateTime.Now.Month;
-        foreach (var (theme, dark, keys) in new[] { ("Light", false, new[] { "SystemAccentColor", "SystemAccentColorDark1" }), ("Dark", true, new[] { "SystemAccentColor", "SystemAccentColorLight2" }) })
-            if (Resources.ThemeDictionaries[theme] is ResourceDictionary d) foreach (var key in keys) d[key] = MonthColor.Accent(month, dark);
+        var (light, dark) = (MonthColor.Accent(month, false), MonthColor.Accent(month, true));
+        var colors = new ResourceDictionary();
+        colors.ThemeDictionaries["Light"] = new ResourceDictionary
+        {
+            ["SystemAccentColor"] = light, ["SystemAccentColorDark1"] = light, ["SystemAccentColorDark2"] = MonthColor.Mix(light, Microsoft.UI.Colors.Black, .25),
+        };
+        colors.ThemeDictionaries["Dark"] = new ResourceDictionary
+        {
+            ["SystemAccentColor"] = dark, ["SystemAccentColorLight2"] = dark, ["SystemAccentColorLight3"] = MonthColor.Mix(dark, Microsoft.UI.Colors.White, .5),
+        };
+        Resources.MergedDictionaries.Add(colors);
     }
 
     public void InstallUpdate() => _ = Updater.Install(Quit);

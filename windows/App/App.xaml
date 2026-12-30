@@ -6,18 +6,6 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
-            <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="Light">
-                    <Color x:Key="SystemAccentColor">#1E6B52</Color>
-                    <Color x:Key="SystemAccentColorDark1">#1E6B52</Color>
-                    <Color x:Key="SystemAccentColorDark2">#154D3B</Color>
-                </ResourceDictionary>
-                <ResourceDictionary x:Key="Dark">
-                    <Color x:Key="SystemAccentColor">#7FCBAE</Color>
-                    <Color x:Key="SystemAccentColorLight2">#7FCBAE</Color>
-                    <Color x:Key="SystemAccentColorLight3">#BFE6D6</Color>
-                </ResourceDictionary>
-            </ResourceDictionary.ThemeDictionaries>
             <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/PretendardVariable.ttf#Pretendard Variable</FontFamily>
         </ResourceDictionary>
     </Application.Resources>
